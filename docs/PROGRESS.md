@@ -31,7 +31,7 @@ Database reset and RLS tests await migrations from later features and a local Do
 
 ## Feature 02: Database foundation and shared services
 
-**Status:** merged into `main` at `69a6829` with a merge commit. The database-backed RLS suite still needs execution in a Docker-compatible Supabase runtime.
+**Status:** merged into `main` at `69a6829` with a merge commit. RLS test harness fixes were committed afterward at `f815fa1` and `da3c7ef`.
 
 ### Implemented
 
@@ -49,12 +49,11 @@ Database reset and RLS tests await migrations from later features and a local Do
 - `npm test` — passed (8 tests).
 - `npm run test:e2e` — passed (1 Chromium test).
 - `npm run build` — passed using Next.js webpack mode.
-- `npm run db:reset` — blocked because the local stack is unavailable (`failed to inspect service`); Docker is not installed.
-- `npm run test:rls` — blocked because Postgres is not listening on local port 54322 (`ECONNREFUSED`). The database CI job now starts Supabase and runs reset, pgTAP and type generation.
-- The merged-main lint, typecheck, unit tests and production build passed. No hosted database was changed. Generated types still need to be checked in a working Supabase runtime.
+- Local `npm run db:reset` and `npm run test:rls` remain unavailable because Docker is not installed.
+- GitHub Actions CI run [#5](https://github.com/AbdullahRFA/ThesisHub/actions/runs/48993202524) passed validation, E2E and database jobs. The database job reset all migrations, passed 41 pgTAP assertions across 6 test files and generated TypeScript types.
+- Merged-main lint, typecheck, unit tests, E2E and production build passed. No hosted database was changed.
 
 ### Next steps
 
-1. Push this merge commit to `origin/main` and review the GitHub Actions database job results.
-2. Once database migrations and RLS tests pass, apply the pending migrations to the hosted DEVELOPMENT database with the Supabase CLI.
-3. Before using rate-limited endpoints or the seed command, fill `RATE_LIMIT_HMAC_SECRET` and `SUPABASE_SUPER_ADMIN_EMAIL` in local/deployment environment settings. `NEXT_PUBLIC_APP_URL` is set to localhost for local development and should use the canonical origin in deployment.
+1. Link the Supabase CLI to the hosted DEVELOPMENT project and apply the pending migrations. No project ref is linked in this checkout, so no hosted database has been changed.
+2. Before using rate-limited endpoints or the seed command, fill `RATE_LIMIT_HMAC_SECRET` and `SUPABASE_SUPER_ADMIN_EMAIL` in local/deployment environment settings. `NEXT_PUBLIC_APP_URL` is set to localhost for local development and should use the canonical origin in deployment.
