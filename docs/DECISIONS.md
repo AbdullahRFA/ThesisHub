@@ -1,0 +1,27 @@
+# Decisions
+
+These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains the source of truth.
+
+- **D1** A seed script creates the first Super Admin. Super Admin manages departments and invites Chairmen. Chairmen invite teachers. One person may be both.
+- **D2** The Chairman adds teachers to a portal during setup or later.
+- **D3** A student working alone is a group of one. It confirms, then ranks teachers.
+- **D4** Portal setup chooses who marks each criterion (supervisor, others or both). Named evaluators are assigned per group after allocation is published.
+- **D5** An unallocated group gets an allocation record with no teacher and keeps its current state. The Chairman resolves it by override, or by changing capacity and running again before publication.
+- **D6** After publication there are no new runs for that portal. Changes are made by override, with a reason, audit entry and notification.
+- **D7** Allocation uses the per-portal capacity (`teacher_sessions`). Current load is always calculated from allocations for that portal.
+- **D8** An allocation run is blocked, with a list of names, while any member of an eligible group has an unverified CGPA.
+- **D9** If the minimum preference count exceeds the number of available teachers, the number of available teachers is the effective minimum.
+- **D10** Every uploaded file, including photos, uses one upload pipeline and must pass a ClamAV scan before download. Never send files to public scanning sites.
+- **D11** Frequent jobs (email retry, reminders, scan retry, retention warning) use Supabase Cron calling a secret-protected route. Vercel Hobby cron runs only once a day.
+- **D12** Add the tables the SRS implies: departments, tags, teacher and student tag links, task attachments, current stage on groups, and others when needed.
+- **D13** The endpoints in SRS 7.2 are the minimum. Add others with the same conventions and list them all in `docs/API.md`.
+- **D14** Retention deletion removes the portal's thesis records and files. It keeps user accounts and audit entries, including the record of the deletion.
+- **D15** Store times in UTC, show them in the department's time zone, and check deadlines with server time.
+
+## Feature 01 decisions
+
+- `main` is the Vercel Production Branch.
+- Until Feature 16, Vercel Production and Preview deployments both use the DEVELOPMENT Supabase project.
+- Next.js 16 uses `proxy.ts` for request interception; do not add `middleware.ts`.
+- ESLint is run directly with `eslint`; there is no `next lint` script.
+- Supabase keys use the `sb_publishable_` / `sb_secret_` format. Never expose the secret key to browser code.
