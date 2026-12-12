@@ -15,7 +15,6 @@ export const inviteSchema = z.object({
   fullName: z.string().trim().max(160).optional(),
   role: z.enum(["teacher", "chairman"]),
   departmentId: z.uuid().optional(),
-  department: z.object({ name: z.string().trim().min(1).max(160), code: z.string().trim().regex(/^[A-Z0-9]{2,20}$/) }).optional(),
 });
 export const updateUserSchema = z.object({
   active: z.boolean().optional(),
