@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { PreferencesWorkspace } from "@/components/groups/preferences-workspace";
 
 type Profile = { full_name: string; email: string };
 type Group = { id: string; name: string; state: string; created_by: string; confirmed_at: string | null };
@@ -70,6 +71,7 @@ export function GroupWorkspace({ sessionId, currentUserId }: { sessionId: string
         </div>
       </>}
       {canLeave && <button disabled={busy} onClick={() => void send(`/api/groups/${group.id}/members/me`, "DELETE")} className="mt-3 min-h-10 rounded border px-4 text-sm">Leave group</button>}
+      {(group.state === "pending" || group.state === "active") && <PreferencesWorkspace groupId={group.id} onSubmitted={() => { void load().catch((error: unknown) => setNotice(error instanceof Error ? error.message : "Unable to refresh group status.")); }} />}
       {ownInvitations.some((item) => item.status === "pending") && <div className="mt-4"><h3 className="font-semibold">Pending invitations from this group</h3><ul className="mt-2 space-y-2">{ownInvitations.filter((item) => item.status === "pending").map((item) => <li key={item.id} className="flex items-center justify-between gap-3 rounded border px-3 py-2 text-sm"><span>{data?.eligibleStudents.find((student) => student.userId === item.invitee_user_id)?.profile.full_name ?? item.invitee_user_id}</span>{group.created_by === currentUserId && <button disabled={busy} onClick={() => void send(`/api/invitations/${item.id}`, "PATCH", { action: "cancel" })} className="font-semibold text-red-700">Cancel</button>}</li>)}</ul></div>}
     </>}
     {receivedInvitations.length > 0 && <div className="mt-6"><h3 className="font-semibold">Invitations to join a group</h3><ul className="mt-2 space-y-2">{receivedInvitations.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded border p-3"><span>Invitation to join a thesis group</span><div className="flex gap-2"><button disabled={busy} onClick={() => void send(`/api/invitations/${item.id}`, "PATCH", { action: "accept" })} className="rounded bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Accept</button><button disabled={busy} onClick={() => void send(`/api/invitations/${item.id}`, "PATCH", { action: "reject" })} className="rounded border px-3 py-2 text-sm">Reject</button></div></li>)}</ul></div>}
