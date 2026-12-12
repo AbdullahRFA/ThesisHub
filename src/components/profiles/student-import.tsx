@@ -35,7 +35,7 @@ export function StudentImport() {
 
   return <section className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
     <h1 className="text-2xl font-semibold">Import student records</h1>
-    <p className="mt-2 text-sm text-slate-600">Import requires existing Student accounts. The complete file is validated first; any row error prevents every row from being saved.</p>
+    <p className="mt-2 text-sm text-slate-600">Import can happen before students create accounts. The complete file is validated first; any row error prevents every row from being saved. Matching accounts link to the imported record by email when they register.</p>
     <p className="mt-3 rounded-md bg-slate-50 p-3 font-mono text-xs">student_id,registration_number,email,batch,cgpa</p>
     <label className="mt-5 block text-sm font-medium">Choose CSV file<input type="file" accept=".csv,text/csv" onChange={readFile} className="mt-2 block w-full text-sm" /></label>
     <form onSubmit={submit} className="mt-4 space-y-3">

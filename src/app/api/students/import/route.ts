@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     const emails = valid.map(({ data }) => data.email);
     const [{ data: profiles, error: profilesError }, { data: existingRecords, error: existingError }] = await Promise.all([
       admin.from("profiles").select("user_id,email").in("email", emails),
-      admin.from("student_records").select("user_id,department_id,student_id,registration_number,cgpa,cgpa_verified"),
+      admin.from("student_records").select("user_id,email,department_id,student_id,registration_number,cgpa,cgpa_verified"),
     ]);
     if (profilesError || existingError) throw profilesError ?? existingError;
     const profileByEmail = new Map((profiles ?? []).map((profile) => [profile.email.toLowerCase(), profile.user_id]));
@@ -70,33 +70,35 @@ export async function POST(request: Request) {
       : { data: [], error: null };
     if (rolesError) throw rolesError;
     const studentUserIds = new Set((studentRoles ?? []).map((row) => row.user_id));
-    const existingByUser = new Map((existingRecords ?? []).map((record) => [record.user_id, record]));
-    const existingStudentId = new Map((existingRecords ?? []).map((record) => [record.student_id, record.user_id]));
-    const existingRegistration = new Map((existingRecords ?? []).map((record) => [record.registration_number, record.user_id]));
-    const prepared: Array<{ line: number; row: { user_id: string; department_id: string; student_id: string; registration_number: string; batch: string; cgpa: number } }> = [];
+    const existingByEmail = new Map((existingRecords ?? []).map((record) => [record.email.toLowerCase(), record]));
+    const existingStudentId = new Map((existingRecords ?? []).map((record) => [record.student_id, record]));
+    const existingRegistration = new Map((existingRecords ?? []).map((record) => [record.registration_number, record]));
+    const prepared: Array<{ line: number; row: { user_id: string | null; email: string; department_id: string; student_id: string; registration_number: string; batch: string; cgpa: number } }> = [];
     for (const item of valid) {
       const userId = profileByEmail.get(item.data.email);
-      if (!userId || !studentUserIds.has(userId)) { errors.push({ line: item.line, message: "Email must belong to an existing Student account." }); continue; }
-      const priorStudentOwner = existingStudentId.get(item.data.student_id);
-      const priorRegistrationOwner = existingRegistration.get(item.data.registration_number);
-      if (priorStudentOwner && priorStudentOwner !== userId) errors.push({ line: item.line, message: "student_id is already assigned to another student." });
-      if (priorRegistrationOwner && priorRegistrationOwner !== userId) errors.push({ line: item.line, message: "registration_number is already assigned to another student." });
-      const oldRecord = existingByUser.get(userId);
+      if (userId && !studentUserIds.has(userId)) { errors.push({ line: item.line, message: "Email belongs to an account that is not a Student." }); continue; }
+      const existingRecord = existingByEmail.get(item.data.email);
+      if (existingRecord?.user_id && userId && existingRecord.user_id !== userId) {
+        errors.push({ line: item.line, message: "This official student record is already linked to another account." }); continue;
+      }
+      const priorStudentRecord = existingStudentId.get(item.data.student_id);
+      const priorRegistrationRecord = existingRegistration.get(item.data.registration_number);
+      if (priorStudentRecord && priorStudentRecord.email.toLowerCase() !== item.data.email) errors.push({ line: item.line, message: "student_id is already assigned to another student." });
+      if (priorRegistrationRecord && priorRegistrationRecord.email.toLowerCase() !== item.data.email) errors.push({ line: item.line, message: "registration_number is already assigned to another student." });
+      const oldRecord = existingByEmail.get(item.data.email);
       if (oldRecord && oldRecord.department_id !== departmentId) errors.push({ line: item.line, message: "Student already has an official record in another department." });
-      prepared.push({ line: item.line, row: { user_id: userId, department_id: departmentId, ...item.data } });
+      prepared.push({ line: item.line, row: { user_id: userId ?? null, department_id: departmentId, ...item.data } });
     }
     if (errors.length) return NextResponse.json({ imported: 0, errors }, { status: 400 });
 
     const { error: saveError } = await admin.from("student_records").upsert(prepared.map(({ row }) => ({
       ...row, cgpa_verified: true, cgpa_verified_at: new Date().toISOString(), cgpa_verified_by: actor.user.id,
-    })), { onConflict: "user_id" });
+    })), { onConflict: "email" });
     if (saveError) throw new ApiError(409, "conflict", "Import was not applied because one or more student IDs or registration numbers conflict.");
     for (const { row } of prepared) {
-      const old = existingByUser.get(row.user_id);
+      const old = existingByEmail.get(row.email);
       if (old?.cgpa !== row.cgpa || !old?.cgpa_verified) {
-        await audit({ departmentId, actorId: actor.user.id, action: "student.cgpa_changed", recordType: "student_record", recordId: row.user_id, oldValue: { cgpa: old?.cgpa ?? null }, newValue: { cgpa: row.cgpa, verified: true }, reason: "Official CSV import" });
-      } else if (!old) {
-        await audit({ departmentId, actorId: actor.user.id, action: "student.cgpa_verified", recordType: "student_record", recordId: row.user_id, oldValue: null, newValue: { cgpa: row.cgpa, verified: true }, reason: "Official CSV import" });
+        await audit({ departmentId, actorId: actor.user.id, action: old ? "student.cgpa_changed" : "student.cgpa_verified", recordType: "student_record", recordId: row.user_id, oldValue: old ? { cgpa: old.cgpa, verified: old.cgpa_verified } : null, newValue: { cgpa: row.cgpa, verified: true, studentId: row.student_id }, reason: "Official CSV import" });
       }
     }
     return NextResponse.json({ imported: prepared.length, errors: [] });
