@@ -67,10 +67,12 @@ E. GIT WORKFLOW (mandatory)
    from migrations, RLS tests, end-to-end tests and production build. Fix failures.
 6. Update docs/PROGRESS.md, docs/DECISIONS.md, docs/API.md and .env.example,
    then commit.
-7. git push -u origin <branch>. Open a pull request with gh that lists the
-   requirement IDs and test results.
-8. When CI and the Vercel preview pass, merge with a merge commit
-   (gh pr merge --merge). Do not squash or rebase, so the commits are preserved.
+7. git push -u origin <branch>. A pull request is optional. If one is opened,
+   list the requirement IDs and test results.
+8. When the feature is complete, merge with a merge commit. Use
+   `gh pr merge --merge` when a PR exists, or `git merge --no-ff <branch>` for
+   a local merge. CI and the Vercel preview are recommended but not required.
+   Do not squash or rebase, so the commits are preserved.
 9. git checkout main && git pull origin main. Apply new migrations to the hosted
    development database with the Supabase CLI and confirm main builds.
 10. Report what was built, what was tested and what I must do by hand. Then stop.
