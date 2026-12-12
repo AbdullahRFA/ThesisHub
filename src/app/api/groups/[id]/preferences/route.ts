@@ -63,8 +63,9 @@ export async function PUT(request: Request, { params }: Context) {
       throw error;
     }
     const { data: members } = await admin.from("group_members").select("student_user_id").eq("group_id", id);
-    await audit({ departmentId: session.department_id, actorId: actor.user.id, action: "group.preferences_submitted", recordType: "group", recordId: id, oldValue: oldPreferences, newValue: { teacherUserIds: input.teacherUserIds, submittedAt } });
-    await Promise.all((members ?? []).map((member) => notify({ departmentId: session.department_id, recipientId: member.student_user_id, event: "group.preferences_submitted", data: { groupId: id, submittedAt } })));
+    const event = oldPreferences?.length ? "group.preferences_changed" : "group.preferences_submitted";
+    await audit({ departmentId: session.department_id, actorId: actor.user.id, action: event, recordType: "group", recordId: id, oldValue: oldPreferences, newValue: { teacherUserIds: input.teacherUserIds, submittedAt } });
+    await Promise.all((members ?? []).map((member) => notify({ departmentId: session.department_id, recipientId: member.student_user_id, event, data: { groupId: id, submittedAt } })));
     return NextResponse.json({ data: { groupId: id, state: "active", submittedAt, teacherUserIds: input.teacherUserIds } });
   } catch (error) { return apiErrorResponse(error); }
 }
