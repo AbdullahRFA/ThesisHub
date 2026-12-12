@@ -2,7 +2,7 @@
 
 ## Feature 05: Thesis portals
 
-**Status:** implementation committed on `feature/05-portals`; final verification and merge remain.
+**Status:** verified, pushed to `origin/feature/05-portals`, and merged locally into `main` at `aba9771`.
 
 ### Implemented
 
@@ -21,6 +21,7 @@
 - `PLAYWRIGHT_PORT=3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` — passed (2 Chromium tests).
 - `npm run build` — passed using Next.js webpack mode.
 - `npm run db:reset`, `npm run test:rls` (including new portal RLS assertions), and `npm run db:types:local` — deferred because Docker is not installed. No hosted database was changed.
+- Local `main` is 25 commits ahead of `origin/main`, including 15 pre-existing unpushed commits; the Feature 05 merge commit has not been pushed to `main`.
 - `.env.example` needs no new secret; join links use existing `NEXT_PUBLIC_APP_URL`.
 
 ## Feature 04: Profiles and shared upload pipeline
