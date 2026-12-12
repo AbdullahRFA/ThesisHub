@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/api/auth";
 import { ApiError, apiErrorResponse } from "@/lib/api/errors";
 import { parseJson } from "@/lib/api/validation";
-import { portalSchema } from "@/lib/portals/schemas";
+import { portalCreateSchema } from "@/lib/portals/schemas";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { audit } from "@/lib/audit";
 
@@ -38,10 +38,10 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const actor = await requireRole(["chairman", "super_admin"], { request });
-    const input = await parseJson(request, portalSchema);
+    const input = await parseJson(request, portalCreateSchema);
     if (!actor.roles.some((r) => (r.role === "chairman" || r.role === "super_admin") && (r.role === "super_admin" || r.departmentId === input.departmentId))) throw new ApiError(403, "forbidden", "You cannot manage portals for this department.");
     const admin = getSupabaseAdminClient();
-    const { data, error } = await admin.from("academic_sessions").insert({ department_id: input.departmentId, batch: input.batch, name: input.name, group_size_limit: input.groupSizeLimit, minimum_preferences: input.minimumPreferences, ranking_method: input.rankingMethod, default_capacity: input.defaultCapacity, marking_mode: input.markingMode, rubric: input.rubric, evaluator_modes: input.evaluatorModes, group_deadline: input.groupDeadline, preference_deadline: input.preferenceDeadline, retention_date: input.retentionDate, status: input.status ?? "setup", created_by: actor.user.id }).select("*").single();
+    const { data, error } = await admin.from("academic_sessions").insert({ department_id: input.departmentId, batch: input.batch, name: input.name, group_size_limit: input.groupSizeLimit, minimum_preferences: input.minimumPreferences, ranking_method: input.rankingMethod, default_capacity: input.defaultCapacity, marking_mode: input.markingMode, rubric: input.rubric, evaluator_modes: input.evaluatorModes, group_deadline: input.groupDeadline, preference_deadline: input.preferenceDeadline, retention_date: input.retentionDate, status: "setup", created_by: actor.user.id }).select("*").single();
     if (error) throw new ApiError(409, "conflict", "A portal for this batch already exists or the settings are invalid.");
     await audit({ departmentId: input.departmentId, actorId: actor.user.id, action: "portal.created", recordType: "academic_session", recordId: data.id, newValue: input });
     return NextResponse.json({ data }, { status: 201 });

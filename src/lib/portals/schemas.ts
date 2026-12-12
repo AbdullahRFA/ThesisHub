@@ -13,6 +13,7 @@ export const portalSchema = z.object({
   groupDeadline: z.string().datetime().nullable().default(null), preferenceDeadline: z.string().datetime().nullable().default(null), retentionDate: z.string().datetime().nullable().default(null),
   status: z.enum(["setup", "open", "closed"]).optional(),
 });
+export const portalCreateSchema = portalSchema.omit({ status: true });
 export const joinCodeSchema = z.object({ expiresAt: z.string().datetime() });
 export const joinPortalSchema = z.object({ code: z.string().trim().min(6).max(128) });
 export const memberDecisionSchema = z.object({ status: z.enum(["active", "rejected", "removed"]) });

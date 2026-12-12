@@ -1,13 +1,16 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 const rubricDefault = [{ name: "Literature Review", marks: 20 }, { name: "Methodology", marks: 20 }, { name: "Implementation", marks: 30 }, { name: "Presentation", marks: 15 }, { name: "Final Report", marks: 15 }];
 export function PortalSetupForm({ departmentId }: { departmentId: string }) {
   const [notice, setNotice] = useState("");
+  const router = useRouter();
   async function submit(formData: FormData) {
     const response = await fetch("/api/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ departmentId, name: formData.get("name"), batch: formData.get("batch"), groupSizeLimit: Number(formData.get("groupSizeLimit")), minimumPreferences: Number(formData.get("minimumPreferences")), defaultCapacity: Number(formData.get("defaultCapacity")), rankingMethod: formData.get("rankingMethod"), markingMode: formData.get("markingMode"), rubric: rubricDefault, evaluatorModes: Object.fromEntries(rubricDefault.map((c) => [c.name, formData.get(`evaluator-${c.name}`)])), groupDeadline: formData.get("groupDeadline") ? new Date(String(formData.get("groupDeadline"))).toISOString() : null, preferenceDeadline: formData.get("preferenceDeadline") ? new Date(String(formData.get("preferenceDeadline"))).toISOString() : null, retentionDate: formData.get("retentionDate") ? new Date(String(formData.get("retentionDate"))).toISOString() : null }) });
     const result = await response.json();
-    setNotice(response.ok ? `Portal created: ${result.data.name}` : result.error?.message ?? "Unable to create portal.");
+    if (response.ok) router.push(`/chairman/portals/${result.data.id}`);
+    else setNotice(result.error?.message ?? "Unable to create portal.");
   }
   return <form action={submit} className="mt-6 grid max-w-3xl grid-cols-1 gap-4 rounded-xl border bg-white p-6 sm:grid-cols-2">
     <label className="text-sm">Portal name<input name="name" required className="mt-1 block w-full rounded border p-2" /></label>
