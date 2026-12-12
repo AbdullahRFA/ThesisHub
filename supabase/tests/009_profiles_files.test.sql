@@ -1,9 +1,10 @@
 begin;
 \ir helpers/roles.psql
-select plan(8);
+select plan(7);
 
 select test_helpers.create_user('a9000000-0000-4000-8000-000000000001', 'profile-student@example.test');
 select test_helpers.create_user('a9000000-0000-4000-8000-000000000002', 'profile-chair@example.test');
+select test_helpers.create_user('a9000000-0000-4000-8000-000000000004', 'profile-second@example.test');
 insert into public.departments (id, name, code)
 values ('a9000000-0000-4000-8000-000000000003', 'Profile Department', 'PROF');
 set local role service_role;
@@ -24,8 +25,8 @@ select throws_ok($$update public.student_records set cgpa_verified = false where
 select throws_ok($$insert into public.upload_files(owner_id,purpose,object_path,original_name,content_type,size_bytes) values(auth.uid(),'profile_photo',auth.uid()::text||'/bad','bad.jpg','image/jpeg',12)$$, '42501', null, 'client cannot forge scan metadata');
 reset role;
 
-select throws_ok($$insert into public.student_records(user_id,department_id,student_id,registration_number,batch,cgpa) values('a9000000-0000-4000-8000-000000000001','a9000000-0000-4000-8000-000000000003','S-001','R-002','2026',3.2)$$, '23505', null, 'student ID is unique');
-select throws_ok($$insert into public.student_records(user_id,department_id,student_id,registration_number,batch,cgpa) values('a9000000-0000-4000-8000-000000000001','a9000000-0000-4000-8000-000000000003','S-002','R-001','2026',3.2)$$, '23505', null, 'registration number is unique');
+select throws_ok($$insert into public.student_records(user_id,department_id,student_id,registration_number,batch,cgpa) values('a9000000-0000-4000-8000-000000000004','a9000000-0000-4000-8000-000000000003','S-001','R-002','2026',3.2)$$, '23505', null, 'student ID is unique');
+select throws_ok($$insert into public.student_records(user_id,department_id,student_id,registration_number,batch,cgpa) values('a9000000-0000-4000-8000-000000000004','a9000000-0000-4000-8000-000000000003','S-002','R-001','2026',3.2)$$, '23505', null, 'registration number is unique');
 select is((select scan_status::text from public.upload_files where object_path='missing'), null::text, 'unregistered files cannot be downloaded');
 select * from finish();
 rollback;
