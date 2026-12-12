@@ -4,6 +4,7 @@ import { ApiError, apiErrorResponse } from "@/lib/api/errors";
 import { parseJson } from "@/lib/api/validation";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { teacherProfileSchema } from "@/lib/profiles/schemas";
+import { signedProfilePhotoUrl } from "@/lib/files/pipeline";
 
 export async function GET(request: Request) {
   try {
@@ -21,7 +22,8 @@ export async function GET(request: Request) {
     if (tagsError) throw tagsError;
     const { data: availableTags, error: availableTagsError } = await admin.from("tags").select("id,name").eq("department_id", departmentId).order("name");
     if (availableTagsError) throw availableTagsError;
-    return NextResponse.json({ profile, teacher: savedTeacher, tags: tags ?? [], availableTags: availableTags ?? [] }, { headers: { "Cache-Control": "no-store" } });
+    const photo = profile.photo_url ? await signedProfilePhotoUrl(actor.user.id, profile.photo_url) : null;
+    return NextResponse.json({ profile: { ...profile, photo_url: photo }, teacher: savedTeacher, tags: tags ?? [], availableTags: availableTags ?? [] }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return apiErrorResponse(error); }
 }
 

@@ -15,7 +15,7 @@ const rowSchema = z.object({
   registration_number: z.string().trim().min(1).max(80),
   email: z.string().trim().email().transform((email) => email.toLowerCase()),
   batch: z.string().trim().min(1).max(80),
-  cgpa: z.coerce.number().min(0).max(4),
+  cgpa: z.string().trim().min(1).regex(/^\d+(\.\d+)?$/).transform(Number).pipe(z.number().min(0).max(4)),
 });
 
 export async function POST(request: Request) {
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     const emails = valid.map(({ data }) => data.email);
     const [{ data: profiles, error: profilesError }, { data: existingRecords, error: existingError }] = await Promise.all([
       admin.from("profiles").select("user_id,email").in("email", emails),
-      admin.from("student_records").select("user_id,student_id,registration_number,cgpa,cgpa_verified").eq("department_id", departmentId),
+      admin.from("student_records").select("user_id,department_id,student_id,registration_number,cgpa,cgpa_verified"),
     ]);
     if (profilesError || existingError) throw profilesError ?? existingError;
     const profileByEmail = new Map((profiles ?? []).map((profile) => [profile.email.toLowerCase(), profile.user_id]));
@@ -81,6 +81,8 @@ export async function POST(request: Request) {
       const priorRegistrationOwner = existingRegistration.get(item.data.registration_number);
       if (priorStudentOwner && priorStudentOwner !== userId) errors.push({ line: item.line, message: "student_id is already assigned to another student." });
       if (priorRegistrationOwner && priorRegistrationOwner !== userId) errors.push({ line: item.line, message: "registration_number is already assigned to another student." });
+      const oldRecord = existingByUser.get(userId);
+      if (oldRecord && oldRecord.department_id !== departmentId) errors.push({ line: item.line, message: "Student already has an official record in another department." });
       prepared.push({ line: item.line, row: { user_id: userId, department_id: departmentId, ...item.data } });
     }
     if (errors.length) return NextResponse.json({ imported: 0, errors }, { status: 400 });

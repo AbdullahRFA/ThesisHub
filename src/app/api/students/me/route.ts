@@ -4,6 +4,7 @@ import { ApiError, apiErrorResponse } from "@/lib/api/errors";
 import { parseJson } from "@/lib/api/validation";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { studentProfileSchema } from "@/lib/profiles/schemas";
+import { signedProfilePhotoUrl } from "@/lib/files/pipeline";
 
 export async function GET(request: Request) {
   try {
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
       ? await admin.from("tags").select("id,name").eq("department_id", record.department_id).order("name")
       : { data: [], error: null };
     if (availableTagsError) throw availableTagsError;
-    const photo = profile.photo_url ? await signedPhoto(admin, profile.photo_url) : null;
+    const photo = profile.photo_url ? await signedProfilePhotoUrl(actor.user.id, profile.photo_url) : null;
     return NextResponse.json({ profile: { ...profile, photo_url: photo }, record, tags: tags ?? [], availableTags: availableTags ?? [] }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return apiErrorResponse(error); }
 }
@@ -58,9 +59,3 @@ async function validateTags(admin: ReturnType<typeof getSupabaseAdminClient>, ta
   if (data.length !== new Set(tagIds).size) throw new ApiError(400, "bad_request", "One or more research interests are invalid.");
 }
 
-async function signedPhoto(admin: ReturnType<typeof getSupabaseAdminClient>, path: string) {
-  const { data: file } = await admin.from("upload_files").select("scan_status, object_path").eq("object_path", path).eq("owner_id", path.split("/")[0]).maybeSingle();
-  if (!file || file.scan_status !== "clean") return null;
-  const { data } = await admin.storage.from("thesis-private").createSignedUrl(path, 60);
-  return data?.signedUrl ?? null;
-}
