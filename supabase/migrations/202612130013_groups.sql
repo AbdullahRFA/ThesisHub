@@ -48,12 +48,13 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   v_limit integer;
   v_deadline timestamptz;
+  v_preference_deadline timestamptz;
   v_status public.session_status;
   v_state public.group_state;
   v_count integer;
 begin
-  select s.group_size_limit, s.group_deadline, s.status, g.state
-    into v_limit, v_deadline, v_status, v_state
+  select s.group_size_limit, s.group_deadline, s.preference_deadline, s.status, g.state
+    into v_limit, v_deadline, v_preference_deadline, v_status, v_state
     from public.academic_sessions s
     join public.groups g on g.session_id = s.id
    where s.id = new.session_id and g.id = new.group_id
@@ -63,6 +64,9 @@ begin
     if v_status <> 'open' then raise exception using errcode = '23514', message = 'Portal is not open for groups'; end if;
     if v_deadline is not null and v_deadline <= pg_catalog.now() then
       raise exception using errcode = '23514', message = 'Group formation deadline has passed';
+    end if;
+    if v_preference_deadline is not null and v_preference_deadline <= pg_catalog.now() then
+      raise exception using errcode = '23514', message = 'Preferences are locked';
     end if;
     if v_state <> 'draft' then raise exception using errcode = '23514', message = 'Group membership is locked'; end if;
   end if;
@@ -107,11 +111,12 @@ declare
   v_status public.session_status;
   v_limit integer;
   v_deadline timestamptz;
+  v_preference_deadline timestamptz;
 begin
-  select status, group_size_limit, group_deadline into v_status, v_limit, v_deadline
+  select status, group_size_limit, group_deadline, preference_deadline into v_status, v_limit, v_deadline, v_preference_deadline
     from public.academic_sessions where id=p_session_id for update;
   if not found then raise exception using errcode = 'P0002', message = 'Portal not found'; end if;
-  if v_status <> 'open' or (v_deadline is not null and v_deadline <= pg_catalog.now()) then
+  if v_status <> 'open' or (v_deadline is not null and v_deadline <= pg_catalog.now()) or (v_preference_deadline is not null and v_preference_deadline <= pg_catalog.now()) then
     raise exception using errcode = '23514', message = 'Portal is not accepting groups';
   end if;
   if not exists (select 1 from public.session_members m where m.session_id=p_session_id and m.student_user_id=p_student_user_id and m.status='active') then
@@ -128,18 +133,19 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   v_limit integer;
   v_deadline timestamptz;
+  v_preference_deadline timestamptz;
   v_status public.session_status;
   v_state public.group_state;
   v_member_count integer;
 begin
-  select s.group_size_limit, s.group_deadline, s.status, g.state
-    into v_limit, v_deadline, v_status, v_state
+  select s.group_size_limit, s.group_deadline, s.preference_deadline, s.status, g.state
+    into v_limit, v_deadline, v_preference_deadline, v_status, v_state
     from public.groups g join public.academic_sessions s on s.id = g.session_id
    where g.id = new.group_id for update of s, g;
   if not found then raise exception using errcode = '23503', message = 'Group does not exist'; end if;
   if v_limit = 1 then raise exception using errcode = '23514', message = 'Invitations are disabled for individual theses'; end if;
   if v_status <> 'open' or v_state <> 'draft' then raise exception using errcode = '23514', message = 'Group is not accepting invitations'; end if;
-  if v_deadline is not null and v_deadline <= pg_catalog.now() then raise exception using errcode = '23514', message = 'Group formation deadline has passed'; end if;
+  if (v_deadline is not null and v_deadline <= pg_catalog.now()) or (v_preference_deadline is not null and v_preference_deadline <= pg_catalog.now()) then raise exception using errcode = '23514', message = 'Group formation is closed'; end if;
   if new.expires_at is distinct from v_deadline then new.expires_at := v_deadline; end if;
   select count(*)::integer into v_member_count from public.group_members gm where gm.group_id=new.group_id;
   if v_member_count >= v_limit then raise exception using errcode = '23514', message = 'Group has reached its size limit'; end if;
@@ -165,17 +171,18 @@ declare
   v_session_id uuid;
   v_status public.session_status;
   v_deadline timestamptz;
+  v_preference_deadline timestamptz;
   v_state public.group_state;
 begin
   select session_id into v_session_id from public.groups where id=p_group_id;
   if not found then raise exception using errcode = 'P0002', message = 'Group not found'; end if;
   -- Match the session-then-group lock order used by creation and acceptance.
-  select status, group_deadline into v_status, v_deadline from public.academic_sessions where id=v_session_id for update;
+  select status, group_deadline, preference_deadline into v_status, v_deadline, v_preference_deadline from public.academic_sessions where id=v_session_id for update;
   select state into v_state from public.groups where id=p_group_id for update;
   if not exists (select 1 from public.group_members where group_id=p_group_id and student_user_id=p_student_user_id) then
     raise exception using errcode = '42501', message = 'Only a group member can confirm';
   end if;
-  if v_status <> 'open' or (v_deadline is not null and v_deadline <= pg_catalog.now()) then
+  if v_status <> 'open' or (v_deadline is not null and v_deadline <= pg_catalog.now()) or (v_preference_deadline is not null and v_preference_deadline <= pg_catalog.now()) then
     raise exception using errcode = '23514', message = 'Group formation is closed';
   end if;
   if v_state <> 'draft' then raise exception using errcode = '23514', message = 'Group is not a draft'; end if;
@@ -218,6 +225,7 @@ declare
   v_invitation public.invitations%rowtype;
   v_session_id uuid;
   v_deadline timestamptz;
+  v_preference_deadline timestamptz;
   v_status public.session_status;
   v_state public.group_state;
 begin
@@ -225,13 +233,13 @@ begin
   if not found then raise exception using errcode = 'P0002', message = 'Invitation not found'; end if;
   -- Always lock session before invitation rows. Competing acceptances can then
   -- cancel each other without taking invitation locks in opposite order.
-  select group_deadline, status into v_deadline, v_status
+  select group_deadline, preference_deadline, status into v_deadline, v_preference_deadline, v_status
     from public.academic_sessions where id=v_session_id for update;
   select * into v_invitation from public.invitations where id=p_invitation_id for update;
   select state into v_state from public.groups where id=v_invitation.group_id for update;
   if v_invitation.invitee_user_id <> p_student_user_id then raise exception using errcode = '42501', message = 'Invitation belongs to another student'; end if;
   if v_invitation.status <> 'pending' then raise exception using errcode = '23514', message = 'Invitation is no longer pending'; end if;
-  if v_status <> 'open' or v_state <> 'draft' or (v_deadline is not null and v_deadline <= pg_catalog.now()) then
+  if v_status <> 'open' or v_state <> 'draft' or (v_deadline is not null and v_deadline <= pg_catalog.now()) or (v_preference_deadline is not null and v_preference_deadline <= pg_catalog.now()) then
     update public.invitations set status='expired', responded_at=pg_catalog.now() where id=p_invitation_id;
     return null;
   end if;

@@ -19,12 +19,12 @@ export async function POST(request: Request, { params }: Context) {
     if (!group) throw new ApiError(404, "not_found", "Group not found.");
     const [{ data: membership }, { data: session }] = await Promise.all([
       admin.from("group_members").select("student_user_id").eq("group_id", id).eq("student_user_id", actor.user.id).maybeSingle(),
-      admin.from("academic_sessions").select("department_id,group_size_limit,group_deadline,status").eq("id", group.session_id).maybeSingle(),
+      admin.from("academic_sessions").select("department_id,group_size_limit,group_deadline,preference_deadline,status").eq("id", group.session_id).maybeSingle(),
     ]);
     if (!membership) throw new ApiError(403, "forbidden", "Only group members can invite students.");
     if (!session) throw new ApiError(404, "not_found", "Portal not found.");
     if (session.group_size_limit === 1) throw new ApiError(409, "conflict", "Invitations are disabled for individual theses.");
-    if (group.state !== "draft" || session.status !== "open" || (session.group_deadline && Date.parse(session.group_deadline) <= Date.now())) throw new ApiError(409, "conflict", "Group formation is closed.");
+    if (group.state !== "draft" || session.status !== "open" || (session.group_deadline && Date.parse(session.group_deadline) <= Date.now()) || (session.preference_deadline && Date.parse(session.preference_deadline) <= Date.now())) throw new ApiError(409, "conflict", "Group formation is closed.");
     if (input.inviteeUserId === actor.user.id) throw new ApiError(400, "bad_request", "You cannot invite yourself.");
     const { data, error } = await admin.from("invitations").insert({ group_id: id, invitee_user_id: input.inviteeUserId, invited_by: actor.user.id }).select("id,group_id,invitee_user_id,status,expires_at,created_at").single();
     if (error) {
