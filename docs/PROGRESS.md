@@ -2,7 +2,7 @@
 
 ## Feature 01: Repository and project setup
 
-**Status:** implementation complete locally and feature branch pushed. Pull request, GitHub Actions and Vercel Preview are pending.
+**Status:** merged into `main` at `eca9b0b`.
 
 ### Completed
 
@@ -21,12 +21,40 @@
 - `npm run test:e2e` — passed (1 Chromium smoke test).
 - `npm run build` — passed using Next.js webpack mode. Turbopack mode could not bind its local CSS worker port in this environment.
 - `npm ci` — passed from the committed lockfile. npm reports peer-range warnings for Next's bundled ESLint plugins with ESLint 10; lint passed.
-- `npm run db:reset` — blocked because the local Supabase database service is unavailable. No Docker CLI/runtime is installed, and this feature has no migrations or RLS tests yet.
+- `npm run db:reset` — was blocked because the local Supabase database service was unavailable. Feature 02 adds migrations and RLS tests.
 
 ### Next steps
 
-1. Open a PR to `main` from [feature/01-project-setup](https://github.com/AbdullahRFA/ThesisHub/compare/main...feature/01-project-setup) and confirm CI and the Vercel Preview deployment pass. The connected GitHub integration denied PR creation (403), so create the PR using this link.
-2. In Vercel, import the existing GitHub repository, set `main` as Production Branch, and add the DEVELOPMENT Supabase URL, publishable key and secret key to both Production and Preview environments.
-3. Merge with a merge commit after CI and Preview pass.
+1. In Vercel, import the existing GitHub repository, set `main` as Production Branch, and add the DEVELOPMENT Supabase URL, publishable key and secret key to both Production and Preview environments.
 
 Database reset and RLS tests await migrations from later features and a local Docker-compatible runtime.
+
+## Feature 02: Database foundation and shared services
+
+**Status:** implementation is committed on `feature/02-foundation`; database-backed RLS verification is blocked by the missing local Docker/Supabase runtime.
+
+### Implemented
+
+- Added department, profile and role tables, role-aware RLS helpers and policies, including tests for department isolation and server-only role/department writes.
+- Added append-only audit logs, a server-only `audit()` helper and department-scoped audit reads.
+- Added recipient-scoped notifications, server-only `notify()`, and email queue state.
+- Added shared API authentication/role guards, CSRF Origin checks, Zod JSON parsing, response errors and pagination helpers.
+- Added HMAC-keyed database rate limits per client IP and optional user ID, plus a Next.js 16 `proxy.ts` CSP nonce and security headers.
+- Added a reusable multi-role pgTAP harness and first Super Admin invitation/role command.
+
+### Verification
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm test` — passed (8 tests).
+- `npm run test:e2e` — passed (1 Chromium test).
+- `npm run build` — passed using Next.js webpack mode.
+- `npm run db:reset` — blocked because the local stack is unavailable (`failed to inspect service`); Docker is not installed.
+- `npm run test:rls` — blocked because Postgres is not listening on local port 54322 (`ECONNREFUSED`). The database CI job now starts Supabase and runs reset, pgTAP and type generation.
+- No hosted database was changed. Generated types still need to be checked in a working Supabase runtime.
+
+### Next steps
+
+1. Push `feature/02-foundation` and open a PR; review the new database CI job and RLS test results.
+2. If CI passes, confirm the Vercel Preview and merge with a merge commit.
+3. From updated `main`, apply pending migrations to the hosted DEVELOPMENT database with the Supabase CLI and confirm the main build.
