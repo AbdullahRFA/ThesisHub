@@ -14,7 +14,9 @@
     "test:e2e": "playwright test",
     "db:types:local": "supabase gen types typescript --local > src/types/database.types.ts",
     "db:start": "supabase start",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "test:rls": "supabase test db",
+    "db:seed-super-admin": "node scripts/seed-super-admin.mjs"
   },
   "repository": {
     "type": "git",

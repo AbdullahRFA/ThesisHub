@@ -1,10 +1,9 @@
 begin;
+\ir helpers/roles.sql
 select plan(7);
 
-insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, aud, role)
-values
-  ('50000000-0000-4000-8000-000000000001', 'notify-one@example.test', '', now(), '{}', '{}', 'authenticated', 'authenticated'),
-  ('50000000-0000-4000-8000-000000000002', 'notify-two@example.test', '', now(), '{}', '{}', 'authenticated', 'authenticated');
+select test_helpers.create_user('50000000-0000-4000-8000-000000000001', 'notify-one@example.test');
+select test_helpers.create_user('50000000-0000-4000-8000-000000000002', 'notify-two@example.test');
 
 insert into public.departments (id, name, code)
 values ('60000000-0000-4000-8000-000000000001', 'Notification Department', 'NOTI');
@@ -20,7 +19,7 @@ values
   ('60000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000002', 'task.created', '{"task_id":"t1"}', 'not_required', null);
 
 set local role authenticated;
-set local request.jwt.claim.sub = '50000000-0000-4000-8000-000000000001';
+select test_helpers.assume_user('50000000-0000-4000-8000-000000000001');
 
 select is((select count(*)::integer from public.notifications), 1, 'recipient reads only their own notifications');
 select lives_ok(

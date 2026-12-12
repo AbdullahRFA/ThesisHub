@@ -1,11 +1,10 @@
 begin;
+\ir helpers/roles.sql
 select plan(10);
 
-insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, aud, role)
-values
-  ('10000000-0000-4000-8000-000000000001', 'chair-a@example.test', '', now(), '{}', '{"full_name":"Chair A"}', 'authenticated', 'authenticated'),
-  ('10000000-0000-4000-8000-000000000002', 'student-a@example.test', '', now(), '{}', '{"full_name":"Student A"}', 'authenticated', 'authenticated'),
-  ('10000000-0000-4000-8000-000000000003', 'chair-b@example.test', '', now(), '{}', '{"full_name":"Chair B"}', 'authenticated', 'authenticated');
+select test_helpers.create_user('10000000-0000-4000-8000-000000000001', 'chair-a@example.test', 'Chair A');
+select test_helpers.create_user('10000000-0000-4000-8000-000000000002', 'student-a@example.test', 'Student A');
+select test_helpers.create_user('10000000-0000-4000-8000-000000000003', 'chair-b@example.test', 'Chair B');
 
 insert into public.departments (id, name, code)
 values
@@ -19,7 +18,7 @@ values
   ('10000000-0000-4000-8000-000000000003', 'chairman', '20000000-0000-4000-8000-000000000002');
 
 set local role authenticated;
-set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+select test_helpers.assume_user('10000000-0000-4000-8000-000000000001');
 
 select is((select count(*)::integer from public.departments), 1, 'chairman reads only own department');
 select is((select count(*)::integer from public.profiles), 2, 'chairman reads profiles in own department');
