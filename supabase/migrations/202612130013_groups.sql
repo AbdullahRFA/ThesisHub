@@ -184,6 +184,32 @@ begin
 end;
 $$;
 
+create or replace function public.leave_student_group(p_group_id uuid, p_student_user_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_session_id uuid;
+  v_state public.group_state;
+  v_preference_deadline timestamptz;
+begin
+  select session_id into v_session_id from public.groups where id=p_group_id;
+  if not found then raise exception using errcode = 'P0002', message = 'Group not found'; end if;
+  select preference_deadline into v_preference_deadline from public.academic_sessions where id=v_session_id for update;
+  select state into v_state from public.groups where id=p_group_id for update;
+  if not exists (select 1 from public.group_members where group_id=p_group_id and student_user_id=p_student_user_id) then
+    raise exception using errcode = '42501', message = 'You are not a group member';
+  end if;
+  if v_state not in ('draft','pending') or (v_preference_deadline is not null and v_preference_deadline <= pg_catalog.now()) then
+    raise exception using errcode = '23514', message = 'Members can leave only before preferences are locked';
+  end if;
+  delete from public.group_members where group_id=p_group_id and student_user_id=p_student_user_id;
+  if not exists (select 1 from public.group_members where group_id=p_group_id) then
+    delete from public.groups where id=p_group_id;
+  elsif v_state = 'pending' then
+    update public.groups set state='draft', confirmed_at=null, updated_at=pg_catalog.now() where id=p_group_id;
+  end if;
+end;
+$$;
+
 -- Accepting is a single transaction. Session locking serializes acceptances and
 -- cancellation, while the membership constraint protects against other writers.
 create or replace function public.accept_group_invitation(p_invitation_id uuid, p_student_user_id uuid)
@@ -244,5 +270,7 @@ revoke execute on function public.chairman_change_group_member(uuid, uuid, text)
 grant execute on function public.chairman_change_group_member(uuid, uuid, text) to service_role;
 revoke execute on function public.confirm_student_group(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.confirm_student_group(uuid, uuid) to service_role;
+revoke execute on function public.leave_student_group(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.leave_student_group(uuid, uuid) to service_role;
 revoke execute on function public.accept_group_invitation(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.accept_group_invitation(uuid, uuid) to service_role;

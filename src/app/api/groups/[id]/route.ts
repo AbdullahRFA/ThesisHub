@@ -22,8 +22,9 @@ export async function PUT(request: Request, { params }: Context) {
     ]);
     if (!membership) throw new ApiError(403, "forbidden", "Only group members can edit the group.");
     if (group.state !== "draft" || session?.status !== "open" || (session.group_deadline && Date.parse(session.group_deadline) <= Date.now())) throw new ApiError(409, "conflict", "This group can no longer be edited.");
-    const { data, error } = await admin.from("groups").update({ name: input.name, updated_at: new Date().toISOString() }).eq("id", id).select("id,name,state").single();
+    const { data, error } = await admin.from("groups").update({ name: input.name, updated_at: new Date().toISOString() }).eq("id", id).eq("state", "draft").select("id,name,state").maybeSingle();
     if (error) throw error;
+    if (!data) throw new ApiError(409, "conflict", "This group changed while it was being edited.");
     return NextResponse.json({ data });
   } catch (error) { return apiErrorResponse(error); }
 }
@@ -42,8 +43,9 @@ export async function DELETE(request: Request, { params }: Context) {
       admin.from("invitations").select("invitee_user_id").eq("group_id", id).eq("status", "pending"),
     ]);
     if (session?.status !== "open" || (session.group_deadline && Date.parse(session.group_deadline) <= Date.now())) throw new ApiError(409, "conflict", "Group formation is closed.");
-    const { error } = await admin.from("groups").delete().eq("id", id);
+    const { data: deleted, error } = await admin.from("groups").delete().eq("id", id).eq("state", "draft").select("id").maybeSingle();
     if (error) throw error;
+    if (!deleted) throw new ApiError(409, "conflict", "This group changed while it was being deleted.");
     await Promise.all((pending ?? []).map((invitation) => notify({ departmentId: session.department_id, recipientId: invitation.invitee_user_id, event: "group.invitation_cancelled", data: { groupId: id } })));
     return NextResponse.json({ data: { deleted: true } });
   } catch (error) { return apiErrorResponse(error); }

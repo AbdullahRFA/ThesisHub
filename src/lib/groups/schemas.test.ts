@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGroupSchema, createInvitationSchema, invitationDecisionSchema } from "@/lib/groups/schemas";
+import { chairmanMembershipSchema, createGroupSchema, createInvitationSchema, invitationDecisionSchema } from "@/lib/groups/schemas";
 
 describe("group request schemas", () => {
   it("uses a default group name and trims supplied names", () => {
@@ -12,5 +12,10 @@ describe("group request schemas", () => {
     expect(createInvitationSchema.safeParse({ inviteeUserId: "nope" }).success).toBe(false);
     expect(invitationDecisionSchema.safeParse({ action: "accept" }).success).toBe(true);
     expect(invitationDecisionSchema.safeParse({ action: "delete" }).success).toBe(false);
+  });
+
+  it("requires a reason for Chairman membership changes", () => {
+    expect(chairmanMembershipSchema.safeParse({ action: "add", reason: "Capacity correction" }).success).toBe(true);
+    expect(chairmanMembershipSchema.safeParse({ action: "remove", reason: "no" }).success).toBe(false);
   });
 });
