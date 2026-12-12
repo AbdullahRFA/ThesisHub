@@ -2,7 +2,7 @@
 
 ## Feature 08: Allocation algorithm
 
-**Status:** implemented and committed on `feature/08-allocation-engine`; pending full verification, push and local merge.
+**Status:** verified, pushed to `origin/feature/08-allocation-engine`, and merged locally into `main` at `d198492`. The local `main` merge has not been pushed to `origin/main`.
 
 ### Implemented
 
