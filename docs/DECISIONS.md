@@ -51,3 +51,11 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - ClamAV is required for file availability. `CLAMAV_HOST`/`CLAMAV_PORT` configure its TCP INSTREAM interface. Without a working scanner, files remain blocked. The cron route uses `CRON_SECRET`; setup is documented in `supabase/README.md`.
 - The profile photo path is server-written only; users cannot change `profiles.photo_url` directly through RLS.
 - Individual CGPA verification is exposed in the Chairman student-record workspace and through the same audited server route; the UI never writes official values directly.
+
+## Feature 05 implementation notes
+
+- Portal join codes use cryptographically random bytes. Only their SHA-256 hashes are stored; the raw code is returned once at creation. Link and code share expiry and revocation checks.
+- Students matching a linked official student record by department and batch are activated immediately. Other Student accounts enter `pending` until the department Chairman approves or rejects them.
+- `teacher_sessions` stores session-specific capacity and availability. Teacher updates are limited to their own enrollment; a Chairman manages any enrolled teacher's value.
+- Portal rubric values are stored as JSON and API input must total exactly 100. Evaluator mode is recorded per criterion: supervisor, other teachers or both.
+- Rule changes after Setup are audited and announced to active members. Ranking method is editable only while the portal is in Setup.

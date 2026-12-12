@@ -1,5 +1,28 @@
 # Project progress
 
+## Feature 05: Thesis portals
+
+**Status:** implementation committed on `feature/05-portals`; final verification and merge remain.
+
+### Implemented
+
+- Added `academic_sessions`, `teacher_sessions`, `session_members` and hashed `session_join_codes`, with RLS read policies and server-only writes.
+- Added Chairman portal creation/rules API and setup form with requested defaults, ranking and marking choices, a 100-mark rubric, per-criterion evaluator mode, deadlines and retention date.
+- Added Chairman portal controls to open a portal, issue/revoke one-time invite links and codes, and enroll department teachers with capacity/availability. Teachers can update only their own enrolled session capacity and availability.
+- Added expiring join code/link creation and revocation. Joining checks server time, code hash, portal state and roster department/batch. Matching imported records join directly; unmatched Students enter Chairman review.
+- Added join-request review API/UI, member-facing rule view, audit entries and rule-change notifications.
+- Added schema, join-code and database RLS tests. Database reset and generated types await Docker-compatible Supabase.
+
+### Verification
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm test` — passed (21 tests across 8 files).
+- `PLAYWRIGHT_PORT=3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` — passed (2 Chromium tests).
+- `npm run build` — passed using Next.js webpack mode.
+- `npm run db:reset`, `npm run test:rls` (including new portal RLS assertions), and `npm run db:types:local` — deferred because Docker is not installed. No hosted database was changed.
+- `.env.example` needs no new secret; join links use existing `NEXT_PUBLIC_APP_URL`.
+
 ## Feature 04: Profiles and shared upload pipeline
 
 **Status:** implementation committed and pushed on `feature/04-profiles`. Per the updated workflow, database reset, RLS verification and generated database types are deferred until Docker is added after feature implementation; these checks do not block feature merges. Hosted DEVELOPMENT remains unchanged.

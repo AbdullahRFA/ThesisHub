@@ -42,13 +42,15 @@ The schema provides department-scoped profile and role reads, append-only audit 
 | Files | `POST /api/files/:id/complete` | Verify stored bytes and queue the upload for malware scanning |
 | Files | `GET /api/files/:id/download` | Return a 60-second signed URL only for clean, authorized files |
 | Jobs | `POST /api/jobs/scan-files` | Secret-protected ClamAV scan/retry batch; requires `Authorization: Bearer $CRON_SECRET` |
-| Portals | `GET /api/sessions` | List portals |
-| Portals | `POST /api/sessions` | Create a portal |
-| Portals | `PUT /api/sessions/:id` | Update portal rules |
-| Joining | `POST /api/sessions/:id/join-codes` | Create a join code |
-| Joining | `DELETE /api/join-codes/:id` | Revoke a join code |
-| Joining | `POST /api/sessions/join` | Join a portal |
-| Joining | `PATCH /api/sessions/:id/members/:userId` | Update membership |
+| Portals | `GET /api/sessions` | List portals available to the current role; Super Admin supplies `departmentId` |
+| Portals | `POST /api/sessions` | Chairman creates a portal in Setup with validated rules and rubric total |
+| Portals | `GET, PUT /api/sessions/:id` | Read or update rules; post-Setup changes are audited and announced |
+| Portal teachers | `GET, POST /api/sessions/:id/teachers` | Chairman lists or enrolls department teachers with per-session capacity and availability |
+| Portal teachers | `PATCH /api/sessions/:id/teachers/me` | Enrolled teacher updates only their own session capacity and availability |
+| Joining | `POST /api/sessions/:id/join-codes` | Create a random, one-time displayed link/code with expiry |
+| Joining | `DELETE /api/join-codes/:id` | Revoke a code immediately |
+| Joining | `POST /api/sessions/join` | Student joins by code; roster matches activate and other requests await Chairman review |
+| Joining | `PATCH /api/sessions/:id/members/:userId` | Chairman approves, rejects or removes a portal member |
 | Groups | `GET /api/groups` | List groups |
 | Groups | `POST /api/groups` | Create a group |
 | Groups | `PUT /api/groups/:id` | Update a draft group |
