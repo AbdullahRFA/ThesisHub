@@ -4,6 +4,10 @@ Authentication endpoints use Supabase Auth through server-side route handlers. S
 
 This inventory records the SRS 7.2 endpoints and additional handlers implemented to date. `:id`, `:userId`, and `:type` are path parameters.
 
+## Allocation engine
+
+Feature 08 adds the pure server-side library `src/lib/allocation/engine.ts`. It accepts a frozen eligible-group and teacher-capacity snapshot and returns deterministic assignments, reasons, capacity shortage, or the names blocking a run because of unverified CGPA. It has no HTTP route yet; allocation run, override and publish endpoints remain separate application work.
+
 ## Shared server services
 
 Route handlers should use the shared modules below rather than implementing a second authorization or response path:

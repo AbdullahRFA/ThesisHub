@@ -75,3 +75,10 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - The transaction checks the portal deadline with database server time, requires a confirmed group, allows only available teachers enrolled in that portal, caps the required minimum at the available teacher count (D9), and moves the group to Active.
 - `groups.preference_submitted_at` records the final successful submission instant in UTC for allocation tie-breaking. The interface displays deadlines and submission times in the department time zone (D15); the database remains authoritative if a browser clock differs.
 - Every successful initial submission or edit is audited and notifies all current group members. No new environment variables were needed, so `.env.example` is unchanged.
+
+## Feature 08 implementation notes
+
+- The allocation engine accepts only eligible, confirmed portal groups. Callers block the run when any eligible member's CGPA is unverified (D8) and provide current load calculated from that portal's allocations (D7); the pure function does not query the database or infer eligibility.
+- An unallocated result has `teacherId: null` and a reason. The engine does not change group state, preserving D5; persistence creates the allocation record and leaves the current state intact.
+- Capacity and current load are non-negative safe integers. Teachers already at or above capacity receive no new assignments, and zero-capacity teachers are never used for ratio calculation.
+- Load ratios are compared by integer cross multiplication. Group averages use exact decimal arithmetic from the supplied CGPA numbers rather than floating-point division.
