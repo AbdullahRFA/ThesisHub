@@ -2,7 +2,7 @@
 
 ## Feature 06: Groups
 
-**Status:** implemented on `feature/06-groups`; ready for review and local merge after push.
+**Status:** implemented on `feature/06-groups`, pushed to `origin/feature/06-groups`, and merged locally into `main` at `bd63434`.
 
 ### Implemented
 
@@ -22,10 +22,9 @@
 - `npm run build` — passed using Next.js webpack mode.
 - Database reset, pgTAP/RLS execution and generated database types are deferred because a Docker-compatible runtime is unavailable. The initial `npm run db:reset` attempt was also blocked when the CLI could not write its telemetry file outside the workspace. No hosted database was changed.
 
-### Next steps
+### Deferred database verification
 
-1. Add a Docker-compatible Supabase runtime, then run `npm run db:reset`, `npm run test:rls` and `npm run db:types:local`; fix SQL issues before production release.
-2. Push `feature/06-groups` and merge it into `main` with a merge commit.
+- Add a Docker-compatible Supabase runtime, then run `npm run db:reset`, `npm run test:rls` and `npm run db:types:local`; fix SQL issues before production release.
 
 ## Feature 05: Thesis portals
 
