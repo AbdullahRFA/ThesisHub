@@ -74,9 +74,12 @@ export async function POST(request: Request) {
     const existingStudentId = new Map(existingRecords.map((record) => [record.student_id, record]));
     const existingRegistration = new Map(existingRecords.map((record) => [record.registration_number, record]));
     const prepared: Array<{ line: number; row: { user_id: string | null; email: string; department_id: string; student_id: string; registration_number: string; batch: string; cgpa: number } }> = [];
+    const importedAccounts = new Set<string>();
     for (const item of valid) {
       const userId = profileByEmail.get(item.data.email);
       if (userId && !studentUserIds.has(userId)) { errors.push({ line: item.line, message: "Email belongs to an account that is not a Student." }); continue; }
+      if (userId && importedAccounts.has(userId)) { errors.push({ line: item.line, message: "This account appears more than once in the import." }); continue; }
+      if (userId) importedAccounts.add(userId);
       const existingRecord = existingByEmail.get(item.data.email);
       if (existingRecord?.user_id && userId && existingRecord.user_id !== userId) {
         errors.push({ line: item.line, message: "This official student record is already linked to another account." }); continue;
