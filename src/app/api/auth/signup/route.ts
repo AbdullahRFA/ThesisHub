@@ -5,6 +5,7 @@ import { parseJson } from "@/lib/api/validation";
 import { enforceRateLimit } from "@/lib/api/rate-limit";
 import { signUpSchema } from "@/lib/auth/schemas";
 import { assignRole } from "@/lib/auth/server";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -20,7 +21,14 @@ export async function POST(request: Request) {
       },
     });
     if (error) throw new ApiError(400, "bad_request", "Unable to create an account with those details.");
-    if (data.user) await assignRole(data.user.id, "student", null);
+    if (data.user) {
+      try {
+        await assignRole(data.user.id, "student", null);
+      } catch (error) {
+        await getSupabaseAdminClient().auth.admin.deleteUser(data.user.id);
+        throw error;
+      }
+    }
     return NextResponse.json({ message: "Check your email to verify your account." }, { status: 202 });
   } catch (error) { return apiErrorResponse(error); }
 }
