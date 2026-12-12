@@ -19,7 +19,7 @@ function decimal(value: number): Decimal {
   const scale = fraction.length - exponent;
 
   if (scale < 0) {
-    coefficient *= 10n ** BigInt(-scale);
+    coefficient *= BigInt(10) ** BigInt(-scale);
     return { coefficient, scale: 0 };
   }
 
@@ -28,8 +28,8 @@ function decimal(value: number): Decimal {
 
 function compareDecimals(left: Decimal, right: Decimal): number {
   const scale = Math.max(left.scale, right.scale);
-  const leftValue = left.coefficient * 10n ** BigInt(scale - left.scale);
-  const rightValue = right.coefficient * 10n ** BigInt(scale - right.scale);
+  const leftValue = left.coefficient * BigInt(10) ** BigInt(scale - left.scale);
+  const rightValue = right.coefficient * BigInt(10) ** BigInt(scale - right.scale);
   return leftValue === rightValue ? 0 : leftValue > rightValue ? 1 : -1;
 }
 
@@ -44,13 +44,13 @@ function compareAverages(left: AllocationGroup, right: AllocationGroup): number 
   const commonScale = Math.max(...values.map((value) => value.scale));
   const leftSum = left.members.reduce(
     (sum, member) =>
-      sum + decimal(member.cgpa).coefficient * 10n ** BigInt(commonScale - decimal(member.cgpa).scale),
-    0n,
+      sum + decimal(member.cgpa).coefficient * BigInt(10) ** BigInt(commonScale - decimal(member.cgpa).scale),
+    BigInt(0),
   );
   const rightSum = right.members.reduce(
     (sum, member) =>
-      sum + decimal(member.cgpa).coefficient * 10n ** BigInt(commonScale - decimal(member.cgpa).scale),
-    0n,
+      sum + decimal(member.cgpa).coefficient * BigInt(10) ** BigInt(commonScale - decimal(member.cgpa).scale),
+    BigInt(0),
   );
   const leftScaled = leftSum * BigInt(right.members.length);
   const rightScaled = rightSum * BigInt(left.members.length);
