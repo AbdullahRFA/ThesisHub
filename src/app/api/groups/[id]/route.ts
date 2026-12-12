@@ -36,16 +36,18 @@ export async function DELETE(request: Request, { params }: Context) {
     const admin = getSupabaseAdminClient();
     const { data: group } = await admin.from("groups").select("id,session_id,created_by,state").eq("id", id).maybeSingle();
     if (!group) throw new ApiError(404, "not_found", "Group not found.");
-    if (group.created_by !== actor.user.id) throw new ApiError(403, "forbidden", "Only the group creator can delete it.");
-    if (group.state !== "draft") throw new ApiError(409, "conflict", "Only a draft group can be deleted.");
     const [{ data: session }, { data: pending }] = await Promise.all([
-      admin.from("academic_sessions").select("department_id,group_deadline,status").eq("id", group.session_id).maybeSingle(),
+      admin.from("academic_sessions").select("department_id,group_deadline,preference_deadline,status").eq("id", group.session_id).maybeSingle(),
       admin.from("invitations").select("invitee_user_id").eq("group_id", id).eq("status", "pending"),
     ]);
-    if (session?.status !== "open" || (session.group_deadline && Date.parse(session.group_deadline) <= Date.now())) throw new ApiError(409, "conflict", "Group formation is closed.");
-    const { data: deleted, error } = await admin.from("groups").delete().eq("id", id).eq("state", "draft").select("id").maybeSingle();
-    if (error) throw error;
-    if (!deleted) throw new ApiError(409, "conflict", "This group changed while it was being deleted.");
+    if (!session) throw new ApiError(404, "not_found", "Portal not found.");
+    const { error } = await admin.rpc("delete_student_group", { p_group_id: id, p_student_user_id: actor.user.id });
+    if (error) {
+      if (error.code === "42501") throw new ApiError(403, "forbidden", "Only the group creator can delete it.");
+      if (error.code === "P0002") throw new ApiError(404, "not_found", "Group not found.");
+      if (error.code === "23514") throw new ApiError(409, "conflict", error.message);
+      throw error;
+    }
     await Promise.all((pending ?? []).map((invitation) => notify({ departmentId: session.department_id, recipientId: invitation.invitee_user_id, event: "group.invitation_cancelled", data: { groupId: id } })));
     return NextResponse.json({ data: { deleted: true } });
   } catch (error) { return apiErrorResponse(error); }
