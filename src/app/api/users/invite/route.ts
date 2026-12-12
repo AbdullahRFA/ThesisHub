@@ -15,9 +15,6 @@ export async function POST(request: Request) {
     await enforceRateLimit(request, { scope: "users.invite", maxRequests: 20, windowSeconds: 3600, userId: actor.user.id });
     const input = await parseJson(request, inviteSchema);
     const isSuperAdmin = actor.roles.some(({ role }) => role === "super_admin");
-    if (input.department && (!isSuperAdmin || input.role !== "chairman" || input.departmentId)) {
-      throw new ApiError(403, "forbidden", "Only a Super Admin can create a department while inviting a Chairman.");
-    }
     let departmentId = input.departmentId;
     if (input.role === "teacher" && !isSuperAdmin) {
       departmentId = actor.roles.find(({ role }) => role === "chairman")?.departmentId ?? undefined;
@@ -25,11 +22,12 @@ export async function POST(request: Request) {
     }
     if (input.role === "chairman" && !isSuperAdmin) throw new ApiError(403, "forbidden", "Only a Super Admin can invite Chairmen.");
     if (!isSuperAdmin && input.departmentId && input.departmentId !== departmentId) throw new ApiError(403, "forbidden", "You cannot invite users to another department.");
-    if (isSuperAdmin && input.role === "chairman" && !departmentId && !input.department) {
-      throw new ApiError(400, "bad_request", "Choose a department or provide a new department name and code.");
-    }
+    if (!departmentId) throw new ApiError(400, "bad_request", "Choose a department for this invitation.");
 
     const admin = getSupabaseAdminClient();
+    const { data: department, error: departmentError } = await admin.from("departments").select("id").eq("id", departmentId).maybeSingle();
+    if (departmentError) throw departmentError;
+    if (!department) throw new ApiError(404, "not_found", "Department not found.");
     const { data: existing, error: lookupError } = await admin.from("profiles").select("user_id").eq("email", input.email).maybeSingle();
     if (lookupError) throw lookupError;
     if (existing) throw new ApiError(409, "conflict", "An account already exists for this email.");
@@ -40,12 +38,6 @@ export async function POST(request: Request) {
     });
     if (inviteError || !invited.user) throw new ApiError(400, "bad_request", "Unable to send the invitation.");
 
-    if (input.department) {
-      const { data: department, error } = await admin.from("departments").insert({ name: input.department.name, code: input.department.code }).select("id").single();
-      if (error || !department) throw new ApiError(409, "conflict", "Unable to create that department. Check that its code is unique.");
-      departmentId = department.id;
-    }
-    if (!departmentId) throw new ApiError(400, "bad_request", "A department is required.");
     const { error: roleError } = await admin.from("user_roles").upsert({ user_id: invited.user.id, role: input.role, department_id: departmentId }, { onConflict: "user_id,role,department_id" });
     if (roleError) throw roleError;
     await admin.from("user_roles").delete().eq("user_id", invited.user.id).eq("role", "student").is("department_id", null);

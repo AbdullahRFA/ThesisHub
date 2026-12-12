@@ -1,6 +1,6 @@
 # Server API
 
-Authentication endpoints (sign-up, login, logout, password reset and token refresh) use Supabase Auth directly. Privileged application routes use JSON, validate inputs on the server, check the authenticated user's role and permissions, and return paginated list responses. Errors use one shape: `{ "error": { "code": "...", "message": "...", "details": {} } }`. Expected status codes are 400, 401, 403, 404, 409, 429 and 500.
+Authentication endpoints use Supabase Auth through server-side route handlers. Supabase stores password hashes and manages access and refresh tokens. Signup always assigns the `student` role server-side; invitation routes assign `teacher` or `chairman`. Privileged routes validate JSON, check roles and department scope, and use the shared API error envelope: `{ "error": { "code": "...", "message": "...", "details": {} } }`.
 
 This is the planned endpoint inventory from SRS 7.2. Routes will be implemented with the corresponding feature; the inventory does not imply those handlers exist yet. `:id`, `:userId`, and `:type` are path parameters.
 
@@ -19,10 +19,19 @@ The initial schema provides department-scoped profile and role reads, append-onl
 
 | Area | Method and path | Purpose |
 | --- | --- | --- |
+| Authentication | `POST /api/auth/signup` | Register a Student account and send email verification |
+| Authentication | `POST /api/auth/login` | Sign in with verified email and password; audit successful login |
+| Authentication | `POST /api/auth/logout` | Sign out the current session |
+| Authentication | `POST /api/auth/password-reset` | Send a password reset email |
+| Authentication | `PATCH /api/auth/password-reset` | Set a new password from a valid recovery session |
+| Authentication | `POST /api/auth/google` | Start Google OAuth |
+| Authentication | `GET /auth/callback` | Exchange the provider/verification code for a session |
+| Departments | `GET /api/departments` | List departments (Super Admin) |
+| Departments | `POST /api/departments` | Create a department (Super Admin) |
 | Users | `GET /api/users` | List users |
 | Users | `POST /api/users/invite` | Invite a user |
 | Users | `POST /api/students/import` | Import students |
-| Users | `PATCH /api/users/:id` | Update a user |
+| Users | `PATCH /api/users/:id` | Activate/deactivate an account or assign/remove a staff role |
 | Portals | `GET /api/sessions` | List portals |
 | Portals | `POST /api/sessions` | Create a portal |
 | Portals | `PUT /api/sessions/:id` | Update portal rules |
@@ -60,3 +69,5 @@ The initial schema provides department-scoped profile and role reads, append-onl
 | Audit | `GET /api/audit-logs` | Read audit entries |
 
 The assistant endpoint is excluded from the first release (SRS 4.11 and 11).
+
+Auth routes use the shared database-backed rate limiter keyed with `RATE_LIMIT_HMAC_SECRET`. The Next.js 16 `src/proxy.ts` refreshes Supabase sessions and preserves response cookies. Role-specific layouts recheck the current user and active profile on the server. Database RLS helpers also reject deactivated accounts.
