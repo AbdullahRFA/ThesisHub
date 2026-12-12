@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     const sessionId = new URL(request.url).searchParams.get("sessionId");
     if (!sessionId) throw new ApiError(400, "bad_request", "sessionId is required.");
     const admin = getSupabaseAdminClient();
-    const { data: session } = await admin.from("academic_sessions").select("id,department_id").eq("id", sessionId).maybeSingle();
+    const { data: session } = await admin.from("academic_sessions").select("id,department_id,group_size_limit,status,group_deadline,preference_deadline").eq("id", sessionId).maybeSingle();
     if (!session) throw new ApiError(404, "not_found", "Portal not found.");
     const staff = actor.roles.some((r) => r.role === "super_admin" || (r.role === "chairman" && r.departmentId === session.department_id));
     const { data: activeMember } = await admin.from("session_members").select("student_user_id").eq("session_id", sessionId).eq("student_user_id", actor.user.id).eq("status", "active").maybeSingle();
@@ -26,11 +26,20 @@ export async function GET(request: Request) {
     const { data: groups, error } = await groupQuery;
     if (error) throw error;
     const ids = (groups ?? []).map((group) => group.id);
-    const [{ data: members }, { data: invitations }] = await Promise.all([
+    const { data: sessionGroupIds } = await admin.from("groups").select("id").eq("session_id", sessionId);
+    const expiringIds = (sessionGroupIds ?? []).map((group) => group.id);
+    if (expiringIds.length) await admin.from("invitations").update({ status: "expired", responded_at: new Date().toISOString() }).eq("status", "pending").lte("expires_at", new Date().toISOString()).in("group_id", expiringIds);
+    const [{ data: members }, { data: ownInvitations }, { data: incomingInvitations }, { data: sessionRoster }, { data: allMemberships }] = await Promise.all([
       ids.length ? admin.from("group_members").select("group_id,student_user_id,joined_at,profiles!inner(full_name,email)").in("group_id", ids) : Promise.resolve({ data: [] as Array<{ group_id: string; student_user_id: string; joined_at: string; profiles: unknown }> }),
-      staff ? admin.from("invitations").select("id,group_id,invitee_user_id,invited_by,status,expires_at,created_at").in("group_id", ids) : admin.from("invitations").select("id,group_id,invitee_user_id,invited_by,status,expires_at,created_at").eq("invitee_user_id", actor.user.id).eq("status", "pending"),
+      ids.length ? admin.from("invitations").select("id,group_id,invitee_user_id,invited_by,status,expires_at,created_at").in("group_id", ids) : Promise.resolve({ data: [] as Array<{ id: string; group_id: string; invitee_user_id: string; invited_by: string; status: string; expires_at: string | null; created_at: string }> }),
+      staff ? Promise.resolve({ data: [] as Array<{ id: string; group_id: string; invitee_user_id: string; invited_by: string; status: string; expires_at: string | null; created_at: string }> }) : admin.from("invitations").select("id,group_id,invitee_user_id,invited_by,status,expires_at,created_at").eq("invitee_user_id", actor.user.id).eq("status", "pending"),
+      admin.from("session_members").select("student_user_id,profiles!inner(full_name,email)").eq("session_id", sessionId).eq("status", "active"),
+      admin.from("group_members").select("student_user_id").eq("session_id", sessionId),
     ]);
-    return NextResponse.json({ data: { groups: groups ?? [], members: members ?? [], invitations: invitations ?? [] } });
+    const invitationById = new Map([...(ownInvitations ?? []), ...(incomingInvitations ?? [])].map((invitation) => [invitation.id, invitation]));
+    const usedIds = new Set((allMemberships ?? []).map((row) => row.student_user_id));
+    const eligibleStudents = (sessionRoster ?? []).filter((row) => !usedIds.has(row.student_user_id)).map((row) => ({ userId: row.student_user_id, profile: row.profiles }));
+    return NextResponse.json({ data: { session, groups: groups ?? [], members: members ?? [], invitations: [...invitationById.values()], eligibleStudents } });
   } catch (error) { return apiErrorResponse(error); }
 }
 

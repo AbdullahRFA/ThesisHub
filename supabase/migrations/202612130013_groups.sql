@@ -59,17 +59,41 @@ begin
    where s.id = new.session_id and g.id = new.group_id
    for update of s, g;
   if not found then raise exception using errcode = '23503', message = 'Group portal does not exist'; end if;
-  if v_status <> 'open' then raise exception using errcode = '23514', message = 'Portal is not open for groups'; end if;
-  if v_deadline is not null and v_deadline <= pg_catalog.now() then
-    raise exception using errcode = '23514', message = 'Group formation deadline has passed';
+  if coalesce(pg_catalog.current_setting('app.group_membership_override', true), 'off') <> 'on' then
+    if v_status <> 'open' then raise exception using errcode = '23514', message = 'Portal is not open for groups'; end if;
+    if v_deadline is not null and v_deadline <= pg_catalog.now() then
+      raise exception using errcode = '23514', message = 'Group formation deadline has passed';
+    end if;
+    if v_state <> 'draft' then raise exception using errcode = '23514', message = 'Group membership is locked'; end if;
   end if;
-  if v_state <> 'draft' then raise exception using errcode = '23514', message = 'Group membership is locked'; end if;
   if not exists (select 1 from public.session_members m where m.session_id = new.session_id and m.student_user_id = new.student_user_id and m.status = 'active') then
     raise exception using errcode = '23514', message = 'Student is not an active portal member';
   end if;
   select count(*)::integer into v_count from public.group_members gm where gm.group_id = new.group_id;
   if v_count >= v_limit then raise exception using errcode = '23514', message = 'Group has reached its size limit'; end if;
   return new;
+end;
+$$;
+
+create or replace function public.chairman_change_group_member(p_group_id uuid, p_student_user_id uuid, p_action text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_session_id uuid;
+begin
+  select session_id into v_session_id from public.groups where id=p_group_id;
+  if not found then raise exception using errcode = 'P0002', message = 'Group not found'; end if;
+  perform 1 from public.academic_sessions where id=v_session_id for update;
+  perform 1 from public.groups where id=p_group_id for update;
+  if p_action = 'add' then
+    perform pg_catalog.set_config('app.group_membership_override', 'on', true);
+    insert into public.group_members(group_id,session_id,student_user_id) values(p_group_id,v_session_id,p_student_user_id);
+    perform pg_catalog.set_config('app.group_membership_override', 'off', true);
+  elsif p_action = 'remove' then
+    delete from public.group_members where group_id=p_group_id and student_user_id=p_student_user_id;
+    if not found then raise exception using errcode = 'P0002', message = 'Group member not found'; end if;
+  else
+    raise exception using errcode = '22023', message = 'Invalid membership action';
+  end if;
 end;
 $$;
 
@@ -135,6 +159,31 @@ $$;
 create trigger group_invitation_limits
 before insert on public.invitations for each row execute function private.enforce_group_invitation();
 
+create or replace function public.confirm_student_group(p_group_id uuid, p_student_user_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_session_id uuid;
+  v_status public.session_status;
+  v_deadline timestamptz;
+  v_state public.group_state;
+begin
+  select session_id into v_session_id from public.groups where id=p_group_id;
+  if not found then raise exception using errcode = 'P0002', message = 'Group not found'; end if;
+  -- Match the session-then-group lock order used by creation and acceptance.
+  select status, group_deadline into v_status, v_deadline from public.academic_sessions where id=v_session_id for update;
+  select state into v_state from public.groups where id=p_group_id for update;
+  if not exists (select 1 from public.group_members where group_id=p_group_id and student_user_id=p_student_user_id) then
+    raise exception using errcode = '42501', message = 'Only a group member can confirm';
+  end if;
+  if v_status <> 'open' or (v_deadline is not null and v_deadline <= pg_catalog.now()) then
+    raise exception using errcode = '23514', message = 'Group formation is closed';
+  end if;
+  if v_state <> 'draft' then raise exception using errcode = '23514', message = 'Group is not a draft'; end if;
+  update public.groups set state='pending', confirmed_at=pg_catalog.now(), updated_at=pg_catalog.now() where id=p_group_id;
+  update public.invitations set status='cancelled', responded_at=pg_catalog.now() where group_id=p_group_id and status='pending';
+end;
+$$;
+
 -- Accepting is a single transaction. Session locking serializes acceptances and
 -- cancellation, while the membership constraint protects against other writers.
 create or replace function public.accept_group_invitation(p_invitation_id uuid, p_student_user_id uuid)
@@ -191,5 +240,9 @@ revoke execute on function private.enforce_group_membership() from public, anon,
 revoke execute on function private.enforce_group_invitation() from public, anon, authenticated;
 revoke execute on function public.create_student_group(uuid, text, uuid) from public, anon, authenticated;
 grant execute on function public.create_student_group(uuid, text, uuid) to service_role;
+revoke execute on function public.chairman_change_group_member(uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.chairman_change_group_member(uuid, uuid, text) to service_role;
+revoke execute on function public.confirm_student_group(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.confirm_student_group(uuid, uuid) to service_role;
 revoke execute on function public.accept_group_invitation(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.accept_group_invitation(uuid, uuid) to service_role;
