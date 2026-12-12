@@ -68,3 +68,10 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - Chairman membership changes use a server-only database function and require an API reason. The server writes the shared audit entry and notifies affected members. Database size and one-group constraints remain active for Chairman changes.
 - Maximum group size 1 creates a normal one-person group, which can confirm and proceed to preferences. The API and database reject invitations for such portals.
 - Student membership changes stop when the portal preference deadline passes. A missing group deadline means invitations do not expire by time; closed or locked groups still reject acceptance.
+
+## Feature 07 implementation notes
+
+- Preference lists are replaced in one server-only database transaction. `preferences` has unique `(group_id, teacher_user_id)` and `(group_id, rank)` constraints; authenticated clients may read their group's list but cannot write it directly.
+- The transaction checks the portal deadline with database server time, requires a confirmed group, allows only available teachers enrolled in that portal, caps the required minimum at the available teacher count (D9), and moves the group to Active.
+- `groups.preference_submitted_at` records the final successful submission instant in UTC for allocation tie-breaking. The interface displays deadlines and submission times in the department time zone (D15); the database remains authoritative if a browser clock differs.
+- Every successful initial submission or edit is audited and notifies all current group members. No new environment variables were needed, so `.env.example` is unchanged.

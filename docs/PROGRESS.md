@@ -1,5 +1,27 @@
 # Project progress
 
+## Feature 07: Preferences
+
+**Status:** implemented and committed on `feature/07-preferences`; awaiting final push and local merge under the repository workflow.
+
+### Implemented
+
+- Added `preferences` with unique teacher-per-group and rank-per-group constraints, authenticated read-only RLS, and a database transaction callable only by the server role. Direct authenticated writes are denied.
+- Preference submission checks the open portal, confirmed group, available enrolled teachers, effective minimum count (D9), duplicate IDs and database server-time deadline. It atomically replaces the full list, records the final submission instant in UTC on `groups.preference_submitted_at`, and moves the group to Active.
+- Added `GET`/`PUT /api/groups/:id/preferences`, shared Zod validation, audit entries and in-app notifications to every group member after first submission or edit.
+- Added the Student ranking screen with accessible move-up/down and remove controls, teacher names/designations/email, research areas, per-portal capacity, minimum count and department-time-zone deadlines/submission time.
+- `.env.example` has no changes because this feature needs no additional configuration.
+
+### Verification
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed after the production build generated `.next` route types. An overlapping initial run raced with the build and reported missing generated types; the standalone rerun passed.
+- `npm test` — passed (25 tests across 9 files), including duplicate-ID schema validation.
+- `PLAYWRIGHT_PORT=3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` — passed (2 Chromium tests); local server binding required execution outside the sandbox.
+- `npm run build` — passed using Next.js webpack mode.
+- `npm run db:reset` — deferred: Docker is not installed and the local Supabase database service is unavailable. The SQL test suite includes duplicate teacher/rank, minimum count, D9 effective minimum, late submission, Active state, read access and direct-write denial assertions, but pgTAP and generated types have not run.
+- Hosted databases remain unchanged. Run `npm run db:reset`, `npm run test:rls` and `npm run db:types:local` after a Docker-compatible Supabase runtime is available, before applying hosted migrations.
+
 ## Feature 06: Groups
 
 **Status:** implemented on `feature/06-groups`, pushed to `origin/feature/06-groups`, and merged locally into `main` at `bd63434`.
