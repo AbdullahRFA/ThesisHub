@@ -21,6 +21,7 @@
 - `npm run build` — passed with Next.js webpack mode.
 - `SUPABASE_TELEMETRY_DISABLED=1 npm run db:reset` — blocked because the local Supabase stack could not be inspected (`LocalDbRunningError`).
 - `SUPABASE_TELEMETRY_DISABLED=1 npm run test:rls` — blocked because PostgreSQL at `127.0.0.1:54322` refused the connection. New SQL migrations and pgTAP tests are not yet verified against a live database.
+- `SUPABASE_TELEMETRY_DISABLED=1 npm run db:types:local` — blocked because Docker and Podman are not installed, so no local schema is available for type generation. No database types were hand-written.
 - Hosted DEVELOPMENT has not been changed. No Supabase project is linked in this checkout.
 
 ### Next steps

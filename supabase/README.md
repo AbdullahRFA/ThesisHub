@@ -26,8 +26,20 @@ ClamAV TCP port to the public internet.
 
 For a disposable local scanner, run ClamAV in Docker with TCP port 3310 bound
 to loopback only, mount a persistent signature database volume, and set the
-same two variables. Keep the daemon on a private network; ClamAV's TCP protocol
-does not authenticate or encrypt clients.
+same two variables:
+
+```sh
+docker volume create thesishub-clamav-db
+docker run -d --name thesishub-clamav \
+  -p 127.0.0.1:3310:3310 \
+  -v thesishub-clamav-db:/var/lib/clamav \
+  clamav/clamav:stable
+docker logs -f thesishub-clamav
+```
+
+Wait for signatures and the daemon to finish starting before uploading. The
+official image listens on TCP 3310, but its protocol does not authenticate or
+encrypt clients, so keep the port bound to loopback locally.
 
 ### Run ClamAV on a server
 
@@ -38,8 +50,9 @@ security group, and run `freshclam` on a regular schedule. Set `CLAMAV_HOST`
 and `CLAMAV_PORT` in the server's secret environment. Never expose the daemon
 to the public internet or send uploads to public scanning sites. Vercel's
 serverless environment cannot reach a daemon bound to a developer machine; use
-a private reachable scanner service/worker and verify the network path before
-accepting real uploads.
+a private reachable scanner service/worker or run the app and daemon in the
+same private network, then verify the network path before accepting real
+uploads. Do not make port 3310 public to let a Vercel function reach it.
 
 The scanner uses ClamAV's `INSTREAM` protocol. For scheduled retries, deploy
 the app with a random `CRON_SECRET`, enable Supabase `pg_cron`, `pg_net` and
@@ -73,3 +86,7 @@ select cron.schedule(
   $$
 );
 ```
+
+The scanner uses ClamAV's [INSTREAM protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html).
+See the [official Docker image notes](https://github.com/Cisco-Talos/clamav/blob/main/README.Docker.md)
+for the daemon's container ports and TCP exposure guidance.
