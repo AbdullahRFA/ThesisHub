@@ -63,18 +63,28 @@ E. GIT WORKFLOW (mandatory)
    "feat(groups): add invitation accept and reject". The commit list in each
    prompt is the minimum; add more when useful. Include tests with the code they
    test. Never put a whole feature in one commit. Never commit secrets.
-5. When the feature is complete, run lint, type check, unit tests, database reset
-   from migrations, RLS tests, end-to-end tests and production build. Fix failures.
+5. When the feature is complete, run lint, type check, unit tests, end-to-end
+   tests and production build. Fix failures. Database reset from migrations,
+   RLS tests and generated database types require a Docker-compatible Supabase
+   runtime. If the user has deferred Docker until feature implementation is
+   complete, record those database checks as deferred in docs/PROGRESS.md; they
+   do not block feature commits or merges. Run the full database verification
+   phase after the user adds Docker, before production release. Do not add
+   Dockerfiles or Compose files unless the user requests them.
 6. Update docs/PROGRESS.md, docs/DECISIONS.md, docs/API.md and .env.example,
    then commit.
 7. git push -u origin <branch>. A pull request is optional. If one is opened,
    list the requirement IDs and test results.
-8. When the feature is complete, merge with a merge commit. Use
+8. When the feature is complete, merge with a merge commit. Deferred database
+   verification under step 5 does not block feature merges. Use
    `gh pr merge --merge` when a PR exists, or `git merge --no-ff <branch>` for
    a local merge. CI and the Vercel preview are recommended but not required.
    Do not squash or rebase, so the commits are preserved.
-9. git checkout main && git pull origin main. Apply new migrations to the hosted
-   development database with the Supabase CLI and confirm main builds.
+9. git checkout main && git pull origin main. Confirm main builds. Apply new
+   migrations to the hosted development database only after the final local
+   database reset, RLS tests and generated types have passed. Until that final
+   verification phase, leave hosted databases unchanged and record the deferral
+   in docs/PROGRESS.md.
 10. Report what was built, what was tested and what I must do by hand. Then stop.
     Do not start the next feature.
 Only exception: Feature 01 makes one initial commit directly on main.

@@ -2,7 +2,7 @@
 
 Authentication endpoints use Supabase Auth through server-side route handlers. Supabase stores password hashes and manages access and refresh tokens. Signup always assigns the `student` role server-side; invitation routes assign `teacher` or `chairman`. Privileged routes validate JSON, check roles and department scope, and use the shared API error envelope: `{ "error": { "code": "...", "message": "...", "details": {} } }`.
 
-This is the planned endpoint inventory from SRS 7.2. Routes will be implemented with the corresponding feature; the inventory does not imply those handlers exist yet. `:id`, `:userId`, and `:type` are path parameters.
+This inventory records the SRS 7.2 endpoints and additional handlers implemented to date. `:id`, `:userId`, and `:type` are path parameters.
 
 ## Shared server services
 
@@ -15,7 +15,7 @@ Route handlers should use the shared modules below rather than implementing a se
 - `enforceRateLimit(request, { scope, maxRequests, windowSeconds, userId })` uses HMAC digests of the client IP and, when available, user ID. It requires `RATE_LIMIT_HMAC_SECRET` and writes through a server-only Supabase secret-key client.
 - `audit(entry)` and `notify(input)` write through the server-only client. Important notifications start with email status `pending`; delivery and retry workers will be added with notification delivery work.
 
-The initial schema provides department-scoped profile and role reads, append-only audit entries, recipient-only notification reads, and private rate-limit counters. The `GET /api/audit-logs` route must use the server role guard and remains constrained by database RLS for authenticated queries. The secret key bypasses RLS and must only be used after explicit server-side authorization.
+The schema provides department-scoped profile and role reads, append-only audit entries, recipient-only notification reads, and private rate-limit counters. Student official records are readable only by the student, Chairman or Super Admin; authenticated clients have no write privilege on them. The `GET /api/audit-logs` route must use the server role guard and remains constrained by database RLS for authenticated queries. The secret key bypasses RLS and must only be used after explicit server-side authorization.
 
 | Area | Method and path | Purpose |
 | --- | --- | --- |
@@ -30,8 +30,18 @@ The initial schema provides department-scoped profile and role reads, append-onl
 | Departments | `POST /api/departments` | Create a department (Super Admin) |
 | Users | `GET /api/users` | List users |
 | Users | `POST /api/users/invite` | Invite a user |
-| Users | `POST /api/students/import` | Import students |
 | Users | `PATCH /api/users/:id` | Activate/deactivate an account or assign/remove a staff role |
+| Student profiles | `GET /api/students/me` | Read own profile, official record and department tags |
+| Student profiles | `PATCH /api/students/me` | Update own name and selected skill/research tags; CGPA is not accepted |
+| Student records | `GET /api/students` | Chairman lists department records for individual verification; Super Admin supplies `departmentId` |
+| Student records | `POST /api/students/import` | Validate every CSV row and import/verify records; matching records link by email when students register |
+| Student records | `PATCH /api/students/:id/cgpa` | Chairman/Super Admin verifies or changes CGPA with a reason and audit entry |
+| Teacher profiles | `GET /api/teachers/me` | Read own teacher profile and department research tags |
+| Teacher profiles | `PATCH /api/teachers/me` | Update own designation, availability and research tags |
+| Files | `POST /api/files/upload-url` | Request a signed URL for an allowed private file type and size |
+| Files | `POST /api/files/:id/complete` | Verify stored bytes and queue the upload for malware scanning |
+| Files | `GET /api/files/:id/download` | Return a 60-second signed URL only for clean, authorized files |
+| Jobs | `POST /api/jobs/scan-files` | Secret-protected ClamAV scan/retry batch; requires `Authorization: Bearer $CRON_SECRET` |
 | Portals | `GET /api/sessions` | List portals |
 | Portals | `POST /api/sessions` | Create a portal |
 | Portals | `PUT /api/sessions/:id` | Update portal rules |
@@ -69,5 +79,7 @@ The initial schema provides department-scoped profile and role reads, append-onl
 | Audit | `GET /api/audit-logs` | Read audit entries |
 
 The assistant endpoint is excluded from the first release (SRS 4.11 and 11).
+
+All uploads use private `thesis-private` storage. The upload route validates purpose, declared MIME type and size; completion checks stored bytes before marking a file `pending_scan`. Scanner state is persisted in `upload_files`. The download route refuses every state except `clean`; scanner configuration failures remain blocked. See [supabase/README.md](../supabase/README.md) for ClamAV and Supabase Cron setup.
 
 Auth routes use the shared database-backed rate limiter keyed with `RATE_LIMIT_HMAC_SECRET`. The Next.js 16 `src/proxy.ts` refreshes Supabase sessions and preserves response cookies. Role-specific layouts recheck the current user and active profile on the server. Database RLS helpers also reject deactivated accounts.

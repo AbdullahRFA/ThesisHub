@@ -41,3 +41,13 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - Successful logins are audited. A login before department membership has a null audit department. Role assignment/removal, account activation/deactivation, and department creation are audited.
 - Account deactivation blocks server authorization and database RLS access while preserving account and thesis records.
 - Login, signup, OAuth, reset, invitation, and department creation endpoints use the shared rate limiter.
+
+## Feature 04 implementation notes
+
+- Student official records use unique student ID and registration number constraints. Authenticated clients have read-only access; only authorized server routes import or verify CGPA. Student profile edits do not accept CGPA. Chairman CGPA changes write audit entries with before/after values and a reason.
+- CSV imports use the exact header `student_id,registration_number,email,batch,cgpa` and validate every row before record upsert. They may precede account creation; a later Student account with the matching email is linked by a database trigger. A validation or uniqueness conflict applies no student records and returns line-numbered errors where the conflicting row is known.
+- Shared department tags join to student skills/interests and teacher research areas through `student_tags` and `teacher_tags`.
+- `upload_files` is the shared metadata/status table for photos, submissions and task attachments. Storage is private; only server-issued signed upload/download URLs are used. Downloads require status `clean`.
+- ClamAV is required for file availability. `CLAMAV_HOST`/`CLAMAV_PORT` configure its TCP INSTREAM interface. Without a working scanner, files remain blocked. The cron route uses `CRON_SECRET`; setup is documented in `supabase/README.md`.
+- The profile photo path is server-written only; users cannot change `profiles.photo_url` directly through RLS.
+- Individual CGPA verification is exposed in the Chairman student-record workspace and through the same audited server route; the UI never writes official values directly.
