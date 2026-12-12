@@ -12,3 +12,10 @@ export const chairmanMembershipSchema = z.object({
   action: z.enum(["add", "remove"]),
   reason: z.string().trim().min(5).max(500),
 });
+export const preferencesSchema = z.object({
+  teacherUserIds: z.array(z.string().uuid()).max(200),
+}).superRefine((input, context) => {
+  if (new Set(input.teacherUserIds).size !== input.teacherUserIds.length) {
+    context.addIssue({ code: "custom", path: ["teacherUserIds"], message: "A teacher can be ranked only once." });
+  }
+});
