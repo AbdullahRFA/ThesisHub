@@ -37,3 +37,30 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:start
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+          SUPABASE_NO_UPDATE_NOTIFIER: "1"
+      - run: npm run db:reset
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+          SUPABASE_NO_UPDATE_NOTIFIER: "1"
+      - run: npm run test:rls
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+          SUPABASE_NO_UPDATE_NOTIFIER: "1"
+      - run: npm run db:types:local
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+          SUPABASE_NO_UPDATE_NOTIFIER: "1"
