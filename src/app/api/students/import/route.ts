@@ -58,21 +58,21 @@ export async function POST(request: Request) {
 
     const admin = getSupabaseAdminClient();
     const emails = valid.map(({ data }) => data.email);
-    const [{ data: profiles, error: profilesError }, { data: existingRecords, error: existingError }] = await Promise.all([
-      admin.from("profiles").select("user_id,email").in("email", emails),
-      admin.from("student_records").select("user_id,email,department_id,student_id,registration_number,cgpa,cgpa_verified"),
-    ]);
-    if (profilesError || existingError) throw profilesError ?? existingError;
-    const profileByEmail = new Map((profiles ?? []).map((profile) => [profile.email.toLowerCase(), profile.user_id]));
+    const emailRows = await readChunks(emails, (chunk) => admin.from("profiles").select("user_id,email").in("email", chunk));
+    const profileByEmail = new Map(emailRows.map((profile) => [profile.email.toLowerCase(), profile.user_id]));
     const studentIds = [...profileByEmail.values()];
-    const { data: studentRoles, error: rolesError } = studentIds.length
-      ? await admin.from("user_roles").select("user_id").eq("role", "student").in("user_id", studentIds)
-      : { data: [], error: null };
-    if (rolesError) throw rolesError;
-    const studentUserIds = new Set((studentRoles ?? []).map((row) => row.user_id));
-    const existingByEmail = new Map((existingRecords ?? []).map((record) => [record.email.toLowerCase(), record]));
-    const existingStudentId = new Map((existingRecords ?? []).map((record) => [record.student_id, record]));
-    const existingRegistration = new Map((existingRecords ?? []).map((record) => [record.registration_number, record]));
+    const studentRoles = await readChunks(studentIds, (chunk) => admin.from("user_roles").select("user_id").eq("role", "student").in("user_id", chunk));
+    const studentUserIds = new Set(studentRoles.map((row) => row.user_id));
+    const [emailMatches, idMatches, registrationMatches] = await Promise.all([
+      readChunks(emails, (chunk) => admin.from("student_records").select("user_id,email,department_id,student_id,registration_number,cgpa,cgpa_verified").in("email", chunk)),
+      readChunks(valid.map(({ data }) => data.student_id), (chunk) => admin.from("student_records").select("user_id,email,department_id,student_id,registration_number,cgpa,cgpa_verified").in("student_id", chunk)),
+      readChunks(valid.map(({ data }) => data.registration_number), (chunk) => admin.from("student_records").select("user_id,email,department_id,student_id,registration_number,cgpa,cgpa_verified").in("registration_number", chunk)),
+    ]);
+    const uniqueRecords = new Map([...emailMatches, ...idMatches, ...registrationMatches].map((record) => [record.email, record]));
+    const existingRecords = [...uniqueRecords.values()];
+    const existingByEmail = new Map(existingRecords.map((record) => [record.email.toLowerCase(), record]));
+    const existingStudentId = new Map(existingRecords.map((record) => [record.student_id, record]));
+    const existingRegistration = new Map(existingRecords.map((record) => [record.registration_number, record]));
     const prepared: Array<{ line: number; row: { user_id: string | null; email: string; department_id: string; student_id: string; registration_number: string; batch: string; cgpa: number } }> = [];
     for (const item of valid) {
       const userId = profileByEmail.get(item.data.email);
@@ -103,4 +103,14 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ imported: prepared.length, errors: [] });
   } catch (error) { return apiErrorResponse(error); }
+}
+
+async function readChunks<T>(values: string[], query: (chunk: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const result: T[] = [];
+  for (let index = 0; index < values.length; index += 400) {
+    const { data, error } = await query(values.slice(index, index + 400));
+    if (error) throw error;
+    result.push(...(data ?? []));
+  }
+  return result;
 }
