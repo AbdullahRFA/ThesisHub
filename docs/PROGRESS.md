@@ -29,6 +29,36 @@
 
 Database reset and RLS tests await migrations from later features and a local Docker-compatible runtime.
 
+## Feature 03: Authentication and accounts
+
+**Status:** implementation and application checks complete on `feature/03-auth`; ready for merge. PR, CI and Vercel preview checks are optional under the updated workflow.
+
+### Implemented
+
+- Email/password registration and login, email verification callback, logout, password reset, Google OAuth, and Supabase session refresh in Next.js 16 `src/proxy.ts`.
+- Self-registration assigns Student on the server. Role-specific server layouts protect Student, Teacher, Chairman and Super Admin routes.
+- Super Admin department creation/listing and Chairman invitations; Chairman teacher invitations; user listing, role assignment/removal and account deactivation/reactivation.
+- Successful logins, role changes, account status changes and department creation are audited. Auth routes use the shared rate limiter.
+- Database RLS checks active accounts. Added migrations for Student accounts without a department and global auth audit events.
+- Updated the existing Super Admin seed command to audit the initial role assignment.
+
+### Verification
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm test` — passed (11 tests across 5 files).
+- `npm run test:e2e` — passed (2 Chromium tests), using port 3100 because an unrelated pre-existing server occupies port 3000.
+- `npm run build` — passed with Next.js webpack mode.
+- `npm run db:reset` — blocked: Supabase CLI could not inspect the local stack; no local PostgreSQL/Docker runtime is available.
+- `npm run test:rls` — blocked: connection refused at `127.0.0.1:54322` because the local Supabase database is not running.
+- Hosted DEVELOPMENT has not been changed.
+
+### Pending verification and delivery
+
+- Run database reset and RLS tests when a Docker-compatible local Supabase runtime is available.
+- Configure Google OAuth and production SMTP in Supabase Dashboard; steps are in `.env.example` and the feature handoff.
+- After merge, apply migrations to hosted DEVELOPMENT. No project ref is linked in this checkout, so hosted migrations remain pending.
+
 ## Feature 02: Database foundation and shared services
 
 **Status:** merged into `main` at `69a6829` with a merge commit. RLS test harness fixes were committed afterward at `f815fa1` and `da3c7ef`.

@@ -3,7 +3,7 @@ import "server-only";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export type AuditEntry = {
-  departmentId: string;
+  departmentId: string | null;
   actorId: string | null;
   action: string;
   recordType: string;

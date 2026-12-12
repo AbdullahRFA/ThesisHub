@@ -33,3 +33,11 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - Notifications are readable by their recipient. Recipients can update only `read_at`; server code creates records and manages email delivery state.
 - Rate-limit subjects are HMAC-SHA256 digests keyed by `RATE_LIMIT_HMAC_SECRET`; raw addresses are not stored. Limits are enforced per IP and optionally per authenticated user.
 - CSRF protection requires an exact same-origin `Origin` on unsafe cookie-authenticated requests. Production should set `NEXT_PUBLIC_APP_URL` to the canonical application origin.
+
+## Feature 03 implementation notes
+
+- Email and Google self-registration assign a global Student role on the server. Role fields are ignored from self-registration input; invited accounts receive staff roles only through authorized server routes.
+- Students may hold a global Student role before joining a portal. Student role rows may have a null department; Teacher and Chairman rows require a department.
+- Successful logins are audited. A login before department membership has a null audit department. Role assignment/removal, account activation/deactivation, and department creation are audited.
+- Account deactivation blocks server authorization and database RLS access while preserving account and thesis records.
+- Login, signup, OAuth, reset, invitation, and department creation endpoints use the shared rate limiter.

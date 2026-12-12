@@ -3,10 +3,10 @@ import { NextRequest } from "next/server";
 import { proxy } from "./proxy";
 
 describe("security proxy", () => {
-  it("sets a per-request CSP nonce and baseline security headers", () => {
+  it("sets a per-request CSP nonce and baseline security headers", async () => {
     const request = new NextRequest("https://app.test/");
-    const first = proxy(request);
-    const second = proxy(request);
+    const first = await proxy(request);
+    const second = await proxy(request);
     const firstPolicy = first.headers.get("content-security-policy") ?? "";
     const secondPolicy = second.headers.get("content-security-policy") ?? "";
 
