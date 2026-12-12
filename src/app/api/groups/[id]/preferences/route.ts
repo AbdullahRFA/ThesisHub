@@ -24,12 +24,12 @@ export async function GET(request: Request, { params }: Context) {
     if (!session) throw new ApiError(404, "not_found", "Portal not found.");
     const [{ data: ranked }, { data: enrolled, error: teachersError }] = await Promise.all([
       admin.from("preferences").select("teacher_user_id,rank").eq("group_id", id).order("rank"),
-      admin.from("teacher_sessions").select("teacher_user_id,capacity,available,teacher_profiles!inner(designation,profiles!inner(full_name,email),teacher_tags(tags(name)))").eq("session_id", group.session_id).eq("available", true),
+      admin.from("teacher_sessions").select("teacher_user_id,capacity,available,teacher_profiles!inner(designation,profiles!inner(full_name,email),teacher_tags(tags(name)))").eq("session_id", group.session_id),
     ]);
     if (teachersError) throw teachersError;
     const teachers = (enrolled ?? []).map((row) => {
       const profile = row.teacher_profiles as unknown as { designation: string; profiles: { full_name: string; email: string }; teacher_tags: Array<{ tags: { name: string } | null }> };
-      return { userId: row.teacher_user_id, fullName: profile.profiles.full_name, email: profile.profiles.email, designation: profile.designation, capacity: row.capacity, researchAreas: profile.teacher_tags.map((tag) => tag.tags?.name).filter((name): name is string => !!name) };
+      return { userId: row.teacher_user_id, fullName: profile.profiles.full_name, email: profile.profiles.email, designation: profile.designation, capacity: row.capacity, available: row.available, researchAreas: profile.teacher_tags.map((tag) => tag.tags?.name).filter((name): name is string => !!name) };
     });
     return NextResponse.json({ data: {
       group: { id: group.id, state: group.state, submittedAt: group.preference_submitted_at },

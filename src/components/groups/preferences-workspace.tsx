@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-type Teacher = { userId: string; fullName: string; email: string; designation: string; capacity: number; researchAreas: string[] };
+type Teacher = { userId: string; fullName: string; email: string; designation: string; capacity: number; available: boolean; researchAreas: string[] };
 type PreferenceData = {
   group: { id: string; state: string; submittedAt: string | null };
   session: { minimumPreferences: number; preferenceDeadline: string | null; status: string; timezone: string };
@@ -37,10 +37,11 @@ export function PreferencesWorkspace({ groupId, onSubmitted }: { groupId: string
   }, []);
 
   const teacherById = useMemo(() => new Map((data?.teachers ?? []).map((teacher) => [teacher.userId, teacher])), [data]);
-  const effectiveMinimum = Math.min(data?.session.minimumPreferences ?? 0, data?.teachers.length ?? 0);
+  const availableCount = data?.teachers.filter((teacher) => teacher.available).length ?? 0;
+  const effectiveMinimum = Math.min(data?.session.minimumPreferences ?? 0, availableCount);
   const deadlinePassed = !!now && !!data?.session.preferenceDeadline && Date.parse(data.session.preferenceDeadline) <= now;
   const editable = data?.session.status === "open" && !deadlinePassed && (data.group.state === "pending" || data.group.state === "active");
-  const remaining = (data?.teachers ?? []).filter((teacher) => !order.includes(teacher.userId));
+  const remaining = (data?.teachers ?? []).filter((teacher) => teacher.available && !order.includes(teacher.userId));
 
   function move(index: number, delta: number) {
     const destination = index + delta;
@@ -85,7 +86,7 @@ export function PreferencesWorkspace({ groupId, onSubmitted }: { groupId: string
             if (!teacher) return null;
             return <li key={id} className="rounded-lg border p-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><p className="font-semibold">{index + 1}. {teacher.fullName}</p><p className="text-sm text-slate-600">{teacher.designation || "Teacher"} · {teacher.email} · capacity {teacher.capacity}</p><p className="text-sm text-slate-600">Research areas: {teacher.researchAreas.length ? teacher.researchAreas.join(", ") : "Not listed"}</p></div>
+                <div><p className="font-semibold">{index + 1}. {teacher.fullName}</p><p className="text-sm text-slate-600">{teacher.designation || "Teacher"} · {teacher.email} · capacity {teacher.capacity}{!teacher.available && " · currently unavailable"}</p><p className="text-sm text-slate-600">Research areas: {teacher.researchAreas.length ? teacher.researchAreas.join(", ") : "Not listed"}</p>{!teacher.available && <p className="text-sm font-medium text-amber-800">Remove this choice before resubmitting; this teacher is no longer available.</p>}</div>
                 <div className="flex gap-2"><button type="button" aria-label={`Move ${teacher.fullName} up`} disabled={index === 0} onClick={() => move(index, -1)} className="min-h-10 rounded border px-3 disabled:opacity-40">Move up</button><button type="button" aria-label={`Move ${teacher.fullName} down`} disabled={index === order.length - 1} onClick={() => move(index, 1)} className="min-h-10 rounded border px-3 disabled:opacity-40">Move down</button><button type="button" aria-label={`Remove ${teacher.fullName}`} onClick={() => setOrder((current) => current.filter((entry) => entry !== id))} className="min-h-10 rounded border px-3 text-red-700">Remove</button></div>
               </div>
             </li>;
