@@ -1,5 +1,5 @@
 begin;
-\ir helpers/roles.sql
+\ir ../test_helpers/roles.sql
 select plan(3);
 
 select test_helpers.create_user('a0000000-0000-4000-8000-000000000001', 'server-write@example.test');
