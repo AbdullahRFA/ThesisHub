@@ -1,5 +1,28 @@
 # Project progress
 
+## Feature 08: Allocation algorithm
+
+**Status:** implemented and committed on `feature/08-allocation-engine`; pending full verification, push and local merge.
+
+### Implemented
+
+- Added a pure TypeScript allocation engine in `src/lib/allocation/`. It accepts a frozen portal snapshot and performs no database access, clock reads or random operations.
+- Group order follows the portal ranking method, the other CGPA measure, earlier final preference submission and group ID. CGPA averages are compared as exact decimal rationals. Groups without preferences are ordered last and skip the submission-time tie-breaker.
+- Assignments use ranked available preferences first, then fallback by load ratio, matching research tags and teacher ID. The engine only adds assignments while portal capacity remains, excludes zero-capacity teachers from fallback, reports shortages, and returns teacherless allocation results for groups without any remaining capacity.
+- Any unverified CGPA member blocks the run and is returned by name. A blocked result contains no partial allocations.
+- Added acceptance tests for AT-01 to AT-04, AT-11 and AT-13, deterministic shuffled input, unverified CGPA blocking, no-preference and zero-capacity cases, and a 1,000 group × 100 teacher performance case.
+- No database schema, endpoint, environment variable or UI was added.
+
+### Verification
+
+- `npm test -- src/lib/allocation/engine.test.ts` — passed (10 tests); the 1,000 × 100 case completed within the 2-second limit (about 25 ms in the initial run).
+- `npm run lint` — passed.
+- `npm run typecheck` — passed after using the `BigInt` constructor to remain compatible with the repository's ES2017 TypeScript target.
+- `npm test` — passed (35 tests across 10 files).
+- `PLAYWRIGHT_PORT=3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` — passed (2 Chromium tests); the sandbox blocked localhost binding, so it ran with permission outside the sandbox.
+- `npm run build` — passed using Next.js webpack mode.
+- Database checks are not applicable to this pure-function feature; hosted databases remain unchanged.
+
 ## Feature 07: Preferences
 
 **Status:** implemented and committed on `feature/07-preferences`; awaiting final push and local merge under the repository workflow.
