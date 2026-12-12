@@ -59,3 +59,12 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - `teacher_sessions` stores session-specific capacity and availability. Teacher updates are limited to their own enrollment; a Chairman manages any enrolled teacher's value.
 - Portal rubric values are stored as JSON and API input must total exactly 100. Evaluator mode is recorded per criterion: supervisor, other teachers or both.
 - Rule changes after Setup are audited and announced to active members. Ranking method is editable only while the portal is in Setup.
+
+## Feature 06 implementation notes
+
+- One `group_members` unique constraint per `(session_id, student_user_id)` enforces BR-03. A database trigger locks the portal row while membership is added and enforces its `group_size_limit`; invitation acceptance is one server-only transaction.
+- The invitation acceptance transaction changes the selected invitation, adds the member, and cancels that student's other pending invitations in the same portal. Competing accepts serialize on the portal row; the membership constraint also prevents cross-group races.
+- Invitations inherit `group_deadline` as `expires_at`; expired invitations are marked when group data is read or acted on. Membership creation, invitation acceptance and confirmation also check portal state and server-side deadlines. A passed preference deadline locks student membership changes.
+- Chairman membership changes use a server-only database function and require an API reason. The server writes the shared audit entry and notifies affected members. Database size and one-group constraints remain active for Chairman changes.
+- Maximum group size 1 creates a normal one-person group, which can confirm and proceed to preferences. The API and database reject invitations for such portals.
+- Student membership changes stop when the portal preference deadline passes. A missing group deadline means invitations do not expire by time; closed or locked groups still reject acceptance.
