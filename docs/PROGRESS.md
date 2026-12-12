@@ -1,5 +1,32 @@
 # Project progress
 
+## Feature 06: Groups
+
+**Status:** implemented on `feature/06-groups`; ready for review and local merge after push.
+
+### Implemented
+
+- Added `groups`, `group_members` and `invitations`, group/invitation states, RLS read policies, and server-only database write functions.
+- Enforced maximum group size in a database trigger that locks the portal during membership additions. A unique `(session_id, student_user_id)` constraint prevents a Student from joining two groups in one portal.
+- Added Student group creation, draft editing/deletion, invitation creation, accept/reject/cancel, expiry, membership confirmation and leaving. Accepting an invitation is atomic and cancels the Student's other pending invitations in that portal.
+- Maximum group size 1 supports a confirming group of one and disables invitations in the interface, API and database.
+- Added Chairman group membership controls. Each change requires a reason, writes an audit entry and notifies affected Students while retaining the database size and uniqueness limits.
+- Added pgTAP assertions for invitation winner/loser behavior, uniqueness, individual groups, full-group limits, Chairman changes and RLS. Updated API and decision documentation. No new environment variables were needed, so `.env.example` is unchanged.
+
+### Verification
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm test` — passed (24 tests across 9 files).
+- `PLAYWRIGHT_PORT=3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` — passed (2 Chromium tests). Local server binding required permission outside the sandbox.
+- `npm run build` — passed using Next.js webpack mode.
+- Database reset, pgTAP/RLS execution and generated database types are deferred because a Docker-compatible runtime is unavailable. The initial `npm run db:reset` attempt was also blocked when the CLI could not write its telemetry file outside the workspace. No hosted database was changed.
+
+### Next steps
+
+1. Add a Docker-compatible Supabase runtime, then run `npm run db:reset`, `npm run test:rls` and `npm run db:types:local`; fix SQL issues before production release.
+2. Push `feature/06-groups` and merge it into `main` with a merge commit.
+
 ## Feature 05: Thesis portals
 
 **Status:** verified, pushed to `origin/feature/05-portals`, and merged locally into `main` at `aba9771`.

@@ -51,12 +51,15 @@ The schema provides department-scoped profile and role reads, append-only audit 
 | Joining | `DELETE /api/join-codes/:id` | Revoke a code immediately |
 | Joining | `POST /api/sessions/join` | Student joins by code; roster matches activate and other requests await Chairman review |
 | Joining | `PATCH /api/sessions/:id/members/:userId` | Chairman approves, rejects or removes a portal member |
-| Groups | `GET /api/groups` | List groups |
-| Groups | `POST /api/groups` | Create a group |
-| Groups | `PUT /api/groups/:id` | Update a draft group |
-| Groups | `DELETE /api/groups/:id` | Delete a draft group |
-| Invitations | `POST /api/groups/:id/invitations` | Invite a group member |
-| Invitations | `PATCH /api/invitations/:id` | Accept or reject an invitation |
+| Groups | `GET /api/groups?sessionId=:id` | List the current Student's groups and invitations, or all portal groups for its Chairman; returns eligible portal students |
+| Groups | `POST /api/groups` | Create a group for the active Student portal member; body `{ sessionId, name? }` |
+| Groups | `PUT /api/groups/:id` | Rename a draft group before group formation closes |
+| Groups | `DELETE /api/groups/:id` | Creator deletes a draft group before group formation closes; pending invitees are notified |
+| Groups | `POST /api/groups/:id/confirm` | Confirm membership; cancels remaining invitations to that group |
+| Groups | `DELETE /api/groups/:id/members/me` | Leave before the preference deadline; an empty group is removed |
+| Groups | `PATCH /api/groups/:id/members/:userId` | Chairman adds/removes a portal member; requires a reason and writes an audit entry and notifications |
+| Invitations | `POST /api/groups/:id/invitations` | Invite an active portal Student; sends an in-app/email notification; disabled when maximum group size is 1 |
+| Invitations | `PATCH /api/invitations/:id` | Invitee accepts/rejects, or group creator cancels a pending invitation; acceptance atomically cancels the invitee's other pending invitations in that portal |
 | Preferences | `GET /api/groups/:id/preferences` | Read ranked teacher preferences |
 | Preferences | `PUT /api/groups/:id/preferences` | Replace ranked teacher preferences |
 | Allocation | `POST /api/allocations/runs` | Start an allocation run |

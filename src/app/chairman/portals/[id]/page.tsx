@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { PortalControls } from "@/components/portals/portal-controls";
 import { TeacherEnrolment } from "@/components/portals/teacher-enrolment";
+import { ChairmanGroups } from "@/components/groups/chairman-groups";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requireUser(); const { id } = await params; const admin = getSupabaseAdminClient();
   const { data } = await admin.from("academic_sessions").select("id,name,batch,department_id,status,group_size_limit,minimum_preferences,default_capacity").eq("id", id).maybeSingle();
@@ -14,5 +15,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     admin.from("teacher_sessions").select("teacher_user_id").eq("session_id", id),
   ]);
   const mappedTeachers = (teachers ?? []).map((teacher) => { const profile = teacher.profiles as unknown as { full_name: string; email: string }; return { user_id: teacher.user_id, full_name: profile.full_name, email: profile.email }; });
-  return <main className="mx-auto max-w-4xl p-8"><a href="/chairman" className="text-sm text-blue-700">← Chairman dashboard</a><h1 className="mt-4 text-3xl font-bold">{data.name}</h1><p className="mt-2 text-slate-600">Batch {data.batch} · {data.status} · Groups up to {data.group_size_limit} · Minimum preferences {data.minimum_preferences} · Default teacher capacity {data.default_capacity}</p><PortalControls sessionId={id} status={data.status} /><TeacherEnrolment sessionId={id} defaultCapacity={data.default_capacity} teachers={mappedTeachers} enrolledIds={(enrolled ?? []).map((row) => row.teacher_user_id)} /></main>;
+  return <main className="mx-auto max-w-4xl p-8"><a href="/chairman" className="text-sm text-blue-700">← Chairman dashboard</a><h1 className="mt-4 text-3xl font-bold">{data.name}</h1><p className="mt-2 text-slate-600">Batch {data.batch} · {data.status} · Groups up to {data.group_size_limit} · Minimum preferences {data.minimum_preferences} · Default teacher capacity {data.default_capacity}</p><PortalControls sessionId={id} status={data.status} /><TeacherEnrolment sessionId={id} defaultCapacity={data.default_capacity} teachers={mappedTeachers} enrolledIds={(enrolled ?? []).map((row) => row.teacher_user_id)} /><ChairmanGroups sessionId={id} /></main>;
 }
