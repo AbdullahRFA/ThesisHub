@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import Image from "next/image";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 type Props = { kind: "student" | "teacher" };
@@ -28,7 +29,7 @@ export function ProfileEditor({ kind }: Props) {
     setFormVersion((version) => version + 1);
   }, [endpoint]);
 
-  useEffect(() => { load().catch((error: Error) => setMessage(error.message)); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load).catch((error: Error) => setMessage(error.message)); }, [load]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
@@ -67,7 +68,7 @@ export function ProfileEditor({ kind }: Props) {
   return <section className="mx-auto w-full max-w-3xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
     <h1 className="text-2xl font-semibold text-slate-900">{kind === "student" ? "Student profile" : "Teacher profile"}</h1>
     <p className="mt-1 text-sm text-slate-600">Update your profile details and photo.</p>
-    {typeof profile.photo_url === "string" && <img src={profile.photo_url} alt="Profile photo" className="mt-5 h-24 w-24 rounded-full object-cover" />}
+    {typeof profile.photo_url === "string" && <Image src={profile.photo_url} alt="Profile photo" width={96} height={96} unoptimized className="mt-5 h-24 w-24 rounded-full object-cover" />}
     <label className="mt-5 block text-sm font-medium">Profile photo <span className="font-normal text-slate-500">JPEG, PNG or WebP, up to 10 MB</span>
       <input className="mt-2 block w-full text-sm" type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadPhoto} disabled={busy} />
     </label>
