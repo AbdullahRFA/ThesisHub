@@ -2,7 +2,7 @@
 
 ## Feature 04: Profiles and shared upload pipeline
 
-**Status:** implementation committed and pushed on `feature/04-profiles`; database and RLS verification are blocked by the unavailable local Supabase runtime. The branch is not merged.
+**Status:** implementation committed and pushed on `feature/04-profiles`. Per the updated workflow, database reset, RLS verification and generated database types are deferred until Docker is added after feature implementation; these checks do not block feature merges. Hosted DEVELOPMENT remains unchanged.
 
 ### Implemented
 
@@ -19,15 +19,13 @@
 - `npm test` — passed (17 tests across 7 files).
 - `PLAYWRIGHT_PORT=3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` — passed (2 Chromium tests). The default port 3000 is occupied by an unrelated existing server; an initial run reused it and failed against that server.
 - `npm run build` — passed with Next.js webpack mode.
-- `SUPABASE_TELEMETRY_DISABLED=1 npm run db:reset` — blocked because the local Supabase stack could not be inspected (`LocalDbRunningError`).
-- `SUPABASE_TELEMETRY_DISABLED=1 npm run test:rls` — blocked because PostgreSQL at `127.0.0.1:54322` refused the connection. New SQL migrations and pgTAP tests are not yet verified against a live database.
-- `SUPABASE_TELEMETRY_DISABLED=1 npm run db:types:local` — blocked because Docker and Podman are not installed, so no local schema is available for type generation. No database types were hand-written.
+- `npm run db:reset`, `npm run test:rls`, and `npm run db:types:local` — deferred until Docker is added after feature implementation, per the updated workflow. No database types were hand-written.
 - Hosted DEVELOPMENT has not been changed. No Supabase project is linked in this checkout.
 
 ### Next steps
 
-1. Start a Docker-compatible local Supabase stack, run `npm run db:reset`, `npm run test:rls`, and `npm run db:types:local`; fix SQL/RLS issues found.
-2. Link hosted DEVELOPMENT and apply migrations only after local database checks pass.
+1. After feature implementation is complete and Docker is added, run `npm run db:reset`, `npm run test:rls`, and `npm run db:types:local`; fix SQL/RLS issues found.
+2. Link hosted DEVELOPMENT and apply migrations only after those local database checks pass.
 3. Set `CLAMAV_HOST`, `CLAMAV_PORT` and `CRON_SECRET` in deployment, ensure a private ClamAV service is reachable, and configure Supabase Cron before real uploads.
 
 ## Feature 01: Repository and project setup
