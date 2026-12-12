@@ -2,7 +2,7 @@
 
 ## Feature 04: Profiles and shared upload pipeline
 
-**Status:** implementation committed on `feature/04-profiles`; database and RLS verification are blocked by the unavailable local Supabase runtime. This branch has not been pushed or merged yet.
+**Status:** implementation committed and pushed on `feature/04-profiles`; database and RLS verification are blocked by the unavailable local Supabase runtime. The branch is not merged.
 
 ### Implemented
 
