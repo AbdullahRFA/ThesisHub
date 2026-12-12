@@ -29,10 +29,12 @@ $$;
 
 create or replace function test_helpers.assume_user(p_user_id uuid)
 returns void
-language sql
+language plpgsql
 set search_path = ''
 as $$
-  select pg_catalog.set_config('request.jwt.claim.sub', p_user_id::text, true);
+begin
+  perform pg_catalog.set_config('request.jwt.claim.sub', p_user_id::text, true);
+end;
 $$;
 
 revoke all on schema test_helpers from public, anon, authenticated;
