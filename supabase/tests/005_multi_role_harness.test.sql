@@ -1,5 +1,5 @@
 begin;
-\ir ../test_helpers/roles.sql
+\ir helpers/roles.psql
 select plan(8);
 
 select test_helpers.create_user('80000000-0000-4000-8000-000000000001', 'multi-role@example.test');
