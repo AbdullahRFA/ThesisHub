@@ -52,6 +52,17 @@ if (!existingRole) {
     department_id: null,
   });
   if (error) throw new Error(`Unable to assign Super Admin role: ${error.message}`);
+  const { error: auditError } = await supabase.from("audit_logs").insert({
+    department_id: null,
+    actor_id: userId,
+    action: "auth.role_changed",
+    record_type: "user",
+    record_id: userId,
+    old_value: null,
+    new_value: { role: "super_admin", departmentId: null },
+    reason: "Initial Super Admin seed",
+  });
+  if (auditError) throw new Error(`Unable to audit initial Super Admin role: ${auditError.message}`);
 }
 
 console.log(`Initial Super Admin is ready for ${email}. An invitation was sent if the account was new.`);

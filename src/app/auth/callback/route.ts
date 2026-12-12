@@ -4,8 +4,15 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { writeLoginAudit } from "@/lib/auth/server";
 import { requireUser } from "@/lib/api/auth";
 import { roleHome } from "@/lib/auth/redirects";
+import { enforceRateLimit } from "@/lib/api/rate-limit";
+import { apiErrorResponse } from "@/lib/api/errors";
 
 export async function GET(request: NextRequest) {
+  try {
+    await enforceRateLimit(request, { scope: "auth.callback", maxRequests: 20, windowSeconds: 900 });
+  } catch (error) {
+    return apiErrorResponse(error);
+  }
   const destination = new URL("/auth/login", request.url);
   const code = request.nextUrl.searchParams.get("code");
   if (!code) return NextResponse.redirect(destination);
