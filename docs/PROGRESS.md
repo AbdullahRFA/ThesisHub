@@ -2,7 +2,7 @@
 
 ## Feature 01: Repository and project setup
 
-**Status:** implementation complete locally; GitHub Actions and Vercel deployment still need to run against the pushed feature branch.
+**Status:** implementation complete locally and feature branch pushed. Pull request, GitHub Actions and Vercel Preview are pending.
 
 ### Completed
 
@@ -20,12 +20,13 @@
 - `npm test` — passed (1 unit test).
 - `npm run test:e2e` — passed (1 Chromium smoke test).
 - `npm run build` — passed using Next.js webpack mode. Turbopack mode could not bind its local CSS worker port in this environment.
+- `npm ci` — passed from the committed lockfile. npm reports peer-range warnings for Next's bundled ESLint plugins with ESLint 10; lint passed.
 - `npm run db:reset` — blocked because the local Supabase database service is unavailable. No Docker CLI/runtime is installed, and this feature has no migrations or RLS tests yet.
 
 ### Next steps
 
-1. Push `feature/01-project-setup`, open a PR to `main` and confirm CI and the Vercel Preview deployment pass.
-2. Merge with a merge commit after checks pass.
-3. In Vercel, connect this GitHub repository, set `main` as Production Branch, and add the DEVELOPMENT Supabase URL, publishable key and secret key to both Production and Preview environments.
+1. Open a PR to `main` from [feature/01-project-setup](https://github.com/AbdullahRFA/ThesisHub/compare/main...feature/01-project-setup) and confirm CI and the Vercel Preview deployment pass. The connected GitHub integration denied PR creation (403), so create the PR using this link.
+2. In Vercel, import the existing GitHub repository, set `main` as Production Branch, and add the DEVELOPMENT Supabase URL, publishable key and secret key to both Production and Preview environments.
+3. Merge with a merge commit after CI and Preview pass.
 
 Database reset and RLS tests await migrations from later features and a local Docker-compatible runtime.
