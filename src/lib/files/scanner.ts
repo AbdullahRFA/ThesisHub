@@ -8,7 +8,7 @@ export async function scanPendingFiles(limit = 20) {
   const admin = getSupabaseAdminClient();
   const { data: files, error } = await admin.from("upload_files")
     .select("id, object_path, purpose, content_type, scan_attempts")
-    .in("scan_status", ["pending_upload", "pending_scan", "scan_error"])
+    .in("scan_status", ["pending_scan", "scan_error"])
     .lt("scan_attempts", 8)
     .order("created_at").limit(limit);
   if (error) throw error;

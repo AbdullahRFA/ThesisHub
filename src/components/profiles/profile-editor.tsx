@@ -75,6 +75,7 @@ export function ProfileEditor({ kind }: Props) {
     <form key={formVersion} onSubmit={save} className="mt-6 space-y-5">
       {kind === "student" ? <>
         <label className="block text-sm font-medium">Name<input name="fullName" required maxLength={160} defaultValue={String(profile.full_name ?? "")} className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2" /></label>
+        <ReadOnly label="Email" value={profile.email} />
         <div className="grid gap-3 sm:grid-cols-2">
           <ReadOnly label="Student ID" value={record?.student_id} />
           <ReadOnly label="Registration number" value={record?.registration_number} />
@@ -83,6 +84,7 @@ export function ProfileEditor({ kind }: Props) {
         </div>
       </> : <>
         <label className="block text-sm font-medium">Name<input value={String(profile.full_name ?? "")} readOnly className="mt-1 block w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2" /></label>
+        <ReadOnly label="Email" value={profile.email} />
         <label className="block text-sm font-medium">Designation<input name="designation" maxLength={160} defaultValue={String(record?.designation ?? "")} className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2" /></label>
         <label className="flex items-center gap-2 text-sm"><input name="availability" type="checkbox" defaultChecked={record?.availability !== false} /> Available for supervision</label>
       </>}
