@@ -25,3 +25,11 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - Next.js 16 uses `proxy.ts` for request interception; do not add `middleware.ts`.
 - ESLint is run directly with `eslint`; there is no `next lint` script.
 - Supabase keys use the `sb_publishable_` / `sb_secret_` format. Never expose the secret key to browser code.
+
+## Feature 02 implementation notes
+
+- Department rows are readable by department members; Chairmen and Super Admins can read managed profiles and role assignments. Authenticated users can edit only their own profile name and photo. Department and role writes stay server-only.
+- Audit rows are append-only, including for the server API role. A Super Admin seed command invites the configured first account and assigns the global `super_admin` role.
+- Notifications are readable by their recipient. Recipients can update only `read_at`; server code creates records and manages email delivery state.
+- Rate-limit subjects are HMAC-SHA256 digests keyed by `RATE_LIMIT_HMAC_SECRET`; raw addresses are not stored. Limits are enforced per IP and optionally per authenticated user.
+- CSRF protection requires an exact same-origin `Origin` on unsafe cookie-authenticated requests. Production should set `NEXT_PUBLIC_APP_URL` to the canonical application origin.

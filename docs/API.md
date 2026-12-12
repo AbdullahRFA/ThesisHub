@@ -4,6 +4,19 @@ Authentication endpoints (sign-up, login, logout, password reset and token refre
 
 This is the planned endpoint inventory from SRS 7.2. Routes will be implemented with the corresponding feature; the inventory does not imply those handlers exist yet. `:id`, `:userId`, and `:type` are path parameters.
 
+## Shared server services
+
+Route handlers should use the shared modules below rather than implementing a second authorization or response path:
+
+- `requireUser(request)` validates the Supabase session, checks that the account is active, and applies same-origin CSRF checks to POST, PUT, PATCH and DELETE requests.
+- `requireRole(roles, { departmentId, request })` applies the SRS role and department checks on the server. Database RLS independently enforces row access.
+- `parseJson(request, schema)` validates request bodies with Zod. `parsePagination(searchParams)` caps page size at 100, and `paginatedResponse(data, pagination, total)` returns consistent metadata.
+- `apiErrorResponse(error)` returns `{ "error": { "code": "...", "message": "...", "details": {} } }`; unexpected server errors do not expose internal messages. Rate-limit errors include `Retry-After`.
+- `enforceRateLimit(request, { scope, maxRequests, windowSeconds, userId })` uses HMAC digests of the client IP and, when available, user ID. It requires `RATE_LIMIT_HMAC_SECRET` and writes through a server-only Supabase secret-key client.
+- `audit(entry)` and `notify(input)` write through the server-only client. Important notifications start with email status `pending`; delivery and retry workers will be added with notification delivery work.
+
+The initial schema provides department-scoped profile and role reads, append-only audit entries, recipient-only notification reads, and private rate-limit counters. The `GET /api/audit-logs` route must use the server role guard and remains constrained by database RLS for authenticated queries. The secret key bypasses RLS and must only be used after explicit server-side authorization.
+
 | Area | Method and path | Purpose |
 | --- | --- | --- |
 | Users | `GET /api/users` | List users |

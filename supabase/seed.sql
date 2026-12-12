@@ -1,0 +1,2 @@
+-- Auth invitations require environment configuration and should not run as part of a reset.
+-- After reset, run `npm run db:seed-super-admin` with SUPABASE_SUPER_ADMIN_EMAIL set.
