@@ -24,9 +24,13 @@ export class ApiError extends Error {
 
 export function apiErrorResponse(error: unknown): NextResponse {
   if (error instanceof ApiError) {
+    const retryAfter = error.code === "rate_limited" ? error.details.retryAfter : undefined;
     return NextResponse.json(
       { error: { code: error.code, message: error.message, details: error.details } },
-      { status: error.status },
+      {
+        status: error.status,
+        headers: typeof retryAfter === "number" ? { "Retry-After": String(retryAfter) } : undefined,
+      },
     );
   }
 
