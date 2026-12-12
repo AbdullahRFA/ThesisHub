@@ -60,8 +60,8 @@ The schema provides department-scoped profile and role reads, append-only audit 
 | Groups | `PATCH /api/groups/:id/members/:userId` | Chairman adds/removes a portal member; requires a reason and writes an audit entry and notifications |
 | Invitations | `POST /api/groups/:id/invitations` | Invite an active portal Student; sends an in-app/email notification; disabled when maximum group size is 1 |
 | Invitations | `PATCH /api/invitations/:id` | Invitee accepts/rejects, or group creator cancels a pending invitation; acceptance atomically cancels the invitee's other pending invitations in that portal |
-| Preferences | `GET /api/groups/:id/preferences` | Read ranked teacher preferences |
-| Preferences | `PUT /api/groups/:id/preferences` | Replace ranked teacher preferences |
+| Preferences | `GET /api/groups/:id/preferences` | Read the group's ranked choices, available portal teachers' research areas and capacity, configured minimum, department time zone and last submission time; the Student screen applies D9 using the available teacher count |
+| Preferences | `PUT /api/groups/:id/preferences` | Atomically replace ranked choices before the preference deadline; accepts `{ "teacherUserIds": ["<uuid>", ...] }`, records submission time in UTC, moves the group to Active, audits the change and notifies every group member |
 | Allocation | `POST /api/allocations/runs` | Start an allocation run |
 | Allocation | `GET /api/allocations/runs/:id` | Read a run and draft results |
 | Allocation | `POST /api/allocations/runs/:id/override` | Override a draft or published assignment |
@@ -88,3 +88,5 @@ The assistant endpoint is excluded from the first release (SRS 4.11 and 11).
 All uploads use private `thesis-private` storage. The upload route validates purpose, declared MIME type and size; completion checks stored bytes before marking a file `pending_scan`. Scanner state is persisted in `upload_files`. The download route refuses every state except `clean`; scanner configuration failures remain blocked. See [supabase/README.md](../supabase/README.md) for ClamAV and Supabase Cron setup.
 
 Auth routes use the shared database-backed rate limiter keyed with `RATE_LIMIT_HMAC_SECRET`. The Next.js 16 `src/proxy.ts` refreshes Supabase sessions and preserves response cookies. Role-specific layouts recheck the current user and active profile on the server. Database RLS helpers also reject deactivated accounts.
+
+Preference writes use the server-only `submit_group_preferences` database function. It locks the portal and group, checks `preference_deadline` against database server time, rejects duplicate or unavailable teachers, enforces the effective minimum (`min(portal minimum, currently available portal teachers)`), replaces the full ranked list, records `groups.preference_submitted_at` in UTC, and moves the group to Active in one transaction. Authenticated clients can read their group's choices but cannot write preference rows directly. The submission instant is the final-preference tie-breaker for allocation; screens format it in the department time zone.
