@@ -31,7 +31,7 @@ Database reset and RLS tests await migrations from later features and a local Do
 
 ## Feature 02: Database foundation and shared services
 
-**Status:** implementation is committed on `feature/02-foundation`; database-backed RLS verification is blocked by the missing local Docker/Supabase runtime.
+**Status:** implementation is committed and pushed on `feature/02-foundation`; local database-backed RLS verification is blocked by the missing Docker/Supabase runtime. Pull request creation was denied by the GitHub integration.
 
 ### Implemented
 
@@ -55,6 +55,7 @@ Database reset and RLS tests await migrations from later features and a local Do
 
 ### Next steps
 
-1. Push `feature/02-foundation` and open a PR; review the new database CI job and RLS test results.
-2. If CI passes, confirm the Vercel Preview and merge with a merge commit.
+1. Open the [Feature 02 pull request](https://github.com/AbdullahRFA/ThesisHub/compare/main...feature/02-foundation) manually. The connected GitHub integration returned 403 (`Resource not accessible by integration`), and `gh` is not installed in this environment.
+2. Review the database CI job and RLS results, confirm the Vercel Preview, then merge with a merge commit.
 3. From updated `main`, apply pending migrations to the hosted DEVELOPMENT database with the Supabase CLI and confirm the main build.
+4. Before using rate-limited endpoints or the seed command, fill `RATE_LIMIT_HMAC_SECRET` and `SUPABASE_SUPER_ADMIN_EMAIL` in local/deployment environment settings. `NEXT_PUBLIC_APP_URL` is set to localhost for local development and should use the canonical origin in deployment.
