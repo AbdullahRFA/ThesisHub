@@ -31,7 +31,7 @@ Database reset and RLS tests await migrations from later features and a local Do
 
 ## Feature 03: Authentication and accounts
 
-**Status:** implementation and application checks complete on `feature/03-auth`; database and PR workflows in progress.
+**Status:** implementation and application checks complete; `feature/03-auth` is pushed to origin. Database and PR workflows remain pending.
 
 ### Implemented
 
@@ -57,7 +57,8 @@ Database reset and RLS tests await migrations from later features and a local Do
 
 - Run database reset and RLS tests when a Docker-compatible local Supabase runtime is available.
 - Configure Google OAuth and production SMTP in Supabase Dashboard; steps are in `.env.example` and the feature handoff.
-- Push the branch, open a PR, wait for CI and Vercel preview, merge with a merge commit, then apply migrations to hosted DEVELOPMENT.
+- Open the PR at `https://github.com/AbdullahRFA/ThesisHub/pull/new/feature/03-auth`. PR creation through the connected GitHub integration returned 403 (`Resource not accessible by integration`), and the `gh` CLI is not installed in this environment.
+- After the PR exists, wait for CI and Vercel preview, merge with a merge commit, then apply migrations to hosted DEVELOPMENT.
 
 ## Feature 02: Database foundation and shared services
 
