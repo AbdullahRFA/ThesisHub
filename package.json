@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:types:local": "supabase gen types typescript --local > src/types/database.types.ts"
   },
   "repository": {
     "type": "git",
@@ -55,6 +56,7 @@
     "eslint-config-next": "^16.5.1",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.35",
+    "supabase": "^3.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vitest": "^4.1.12"
