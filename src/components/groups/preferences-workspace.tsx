@@ -15,6 +15,7 @@ export function PreferencesWorkspace({ groupId, onSubmitted }: { groupId: string
   const [order, setOrder] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(0);
   const load = useCallback(async () => {
     const response = await fetch(`/api/groups/${groupId}/preferences`, { cache: "no-store" });
     const result = await response.json();
@@ -22,6 +23,7 @@ export function PreferencesWorkspace({ groupId, onSubmitted }: { groupId: string
     const loaded = result.data as PreferenceData;
     setData(loaded);
     setOrder(loaded.rankedTeacherIds);
+    setNow(Date.now());
   }, [groupId]);
 
   useEffect(() => {
@@ -29,9 +31,14 @@ export function PreferencesWorkspace({ groupId, onSubmitted }: { groupId: string
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const teacherById = useMemo(() => new Map((data?.teachers ?? []).map((teacher) => [teacher.userId, teacher])), [data]);
   const effectiveMinimum = Math.min(data?.session.minimumPreferences ?? 0, data?.teachers.length ?? 0);
-  const deadlinePassed = !!data?.session.preferenceDeadline && Date.parse(data.session.preferenceDeadline) <= Date.now();
+  const deadlinePassed = !!now && !!data?.session.preferenceDeadline && Date.parse(data.session.preferenceDeadline) <= now;
   const editable = data?.session.status === "open" && !deadlinePassed && (data.group.state === "pending" || data.group.state === "active");
   const remaining = (data?.teachers ?? []).filter((teacher) => !order.includes(teacher.userId));
 
