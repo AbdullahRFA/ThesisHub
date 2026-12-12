@@ -31,7 +31,7 @@ Database reset and RLS tests await migrations from later features and a local Do
 
 ## Feature 03: Authentication and accounts
 
-**Status:** implementation and application checks complete on `feature/03-auth`; ready for merge. PR, CI and Vercel preview checks are optional under the updated workflow.
+**Status:** merged into `main` at `e254563` with a merge commit. PR, CI and Vercel preview checks are optional under the updated workflow.
 
 ### Implemented
 
@@ -57,7 +57,7 @@ Database reset and RLS tests await migrations from later features and a local Do
 
 - Run database reset and RLS tests when a Docker-compatible local Supabase runtime is available.
 - Configure Google OAuth and production SMTP in Supabase Dashboard; steps are in `.env.example` and the feature handoff.
-- After merge, apply migrations to hosted DEVELOPMENT. No project ref is linked in this checkout, so hosted migrations remain pending.
+- Apply migrations to hosted DEVELOPMENT when the Supabase project is linked. No project ref is linked in this checkout, so hosted migrations remain pending.
 
 ## Feature 02: Database foundation and shared services
 
