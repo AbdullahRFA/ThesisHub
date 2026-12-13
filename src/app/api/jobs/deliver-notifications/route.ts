@@ -15,12 +15,13 @@ export async function POST(request: Request) {
 
   let sent = 0;
   let failed = 0;
+  let minimumIntervalMs = 1000;
   for (const notice of claimed ?? []) {
     try {
       const { data: profile, error: profileError } = await admin.from("profiles").select("email").eq("user_id", notice.recipient_id).maybeSingle();
       if (profileError) throw profileError;
       if (!profile?.email) throw new Error("Recipient has no email address.");
-      await sendNotificationEmail({ id: notice.id, to: profile.email, event: notice.event });
+      minimumIntervalMs = await sendNotificationEmail({ id: notice.id, to: profile.email, event: notice.event });
       const { error: updateError } = await admin.from("notifications").update({ email_status: "sent", email_sent_at: new Date().toISOString(), email_claimed_at: null, email_last_error: null }).eq("id", notice.id).eq("email_status", "sending");
       if (updateError) throw updateError;
       sent += 1;
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
       }).eq("id", notice.id).eq("email_status", "sending");
       failed += 1;
     }
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, minimumIntervalMs));
   }
   return NextResponse.json({ claimed: claimed?.length ?? 0, sent, failed }, { headers: { "Cache-Control": "no-store" } });
 }

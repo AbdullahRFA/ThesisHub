@@ -1,5 +1,5 @@
 import "server-only";
-import { resendIdempotencyKey } from "@/lib/notifications/retry";
+import { resendIdempotencyKey, resendRequestIntervalMs } from "@/lib/notifications/retry";
 
 export async function sendNotificationEmail(input: { id: string; to: string; event: string }) {
   const apiKey = process.env.RESEND_API_KEY;
@@ -14,8 +14,10 @@ export async function sendNotificationEmail(input: { id: string; to: string; eve
     body: JSON.stringify({ from, to: input.to, ...template }),
     signal: AbortSignal.timeout(15000),
   });
+  const minimumIntervalMs = resendRequestIntervalMs(response.headers.get("ratelimit-limit"));
   if (!response.ok) {
     const retryAfter = Number(response.headers.get("retry-after"));
     throw Object.assign(new Error(`Resend returned HTTP ${response.status}.`), { retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined });
   }
+  return minimumIntervalMs;
 }
