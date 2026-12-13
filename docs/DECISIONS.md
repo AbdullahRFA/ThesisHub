@@ -17,6 +17,7 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - **D13** The endpoints in SRS 7.2 are the minimum. Add others with the same conventions and list them all in `docs/API.md`.
 - **D14** Retention deletion removes the portal's thesis records and files. It keeps user accounts and audit entries, including the record of the deletion.
 - **D15** Store times in UTC, show them in the department's time zone, and check deadlines with server time.
+- **D16** Evaluation produces numeric criterion averages and a numeric total out of 100; there are no letter grades. Persist unrounded values and round half up to two decimal places only when displaying marks.
 
 ## Feature 01 decisions
 

@@ -1,5 +1,17 @@
 # Project progress
 
+## Feature 12: Evaluation and marks
+
+**Status:** implemented on `feature/12-evaluation`; local verification passed, database verification is deferred, and branch push/merge remain.
+
+- Added RLS-protected evaluator assignments, per-evaluator draft evaluations and per-student published results. Students cannot read raw evaluator marks and can read only their own published result. Teachers can read marks only for criteria they were appointed to evaluate; Chairmen can review the portal.
+- Added per-group, per-criterion evaluator appointments after allocation publication. Appointments follow the portal's evaluator mode, use portal enrollment independently of allocation availability, are audited transactionally, and notify assigned evaluators and group members.
+- Added individual and shared marking. Server transactions enforce appointed-teacher permissions, rubric mark limits, group membership, publication state and reason-required amendments. Mark changes are audited; amended exact totals are recalculated and affected Students are notified.
+- Added exact numeric evaluator averages and totals out of 100. Publication is blocked while any configured evaluator/member mark is missing; successful publication stores each Student's result and moves the group to Completed. Students see their own published results in the group workspace. Values remain unrounded in storage and use half-up, two-decimal formatting in the UI (D16); letter grades are not produced.
+- Added API inventory and D16. `.env.example` documents that evaluation notices use the existing queue; no new secrets or external services are required.
+- Commits: `65cf57f` database/RLS; `4409f54` appointments; `7eceb3b` draft marking; `e7ea6db` exact averages/totals and publication; `5761ffa` transactional mark writes and amendments; `9d9b4ff` tests; `ebc5293` enrollment-based evaluator eligibility.
+- Verification: `npm run lint`, `npm run typecheck`, `npm test` (49 tests across 14 files), `PLAYWRIGHT_PORT=3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` (2 tests), and `npm run build` passed. `SUPABASE_TELEMETRY_DISABLED=1 npm run db:reset` failed with `LocalDbRunningError`; `SUPABASE_TELEMETRY_DISABLED=1 npm run test:rls` failed to connect to `127.0.0.1:54322` (`ECONNREFUSED`). Docker is not installed, so pgTAP/RLS execution and `npm run db:types:local` are deferred. Hosted databases are unchanged. Run the complete local database verification phase once Docker is available, before applying migrations to hosted DEVELOPMENT.
+
 ## Feature 11: Submissions and review
 
 **Status:** implemented and pushed to `origin/feature/11-submissions`; merged locally into `main` at `7ea4b71`. The local main merge has not been pushed to `origin/main`.
