@@ -7,7 +7,7 @@ import { notify } from "@/lib/notifications";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isAssignedSupervisor, isGroupMember, requireGroup, requireSupervisor } from "@/lib/tasks/access";
 import { createTaskSchema } from "@/lib/tasks/schemas";
-import { calculateApprovedProgress } from "@/lib/tasks/progress";
+import { calculateApprovedProgress, hasCompleteTaskWeights } from "@/lib/tasks/progress";
 
 export async function GET(request: Request) {
   try {
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     const admin = getSupabaseAdminClient();
     const { data: tasks, error } = await admin.from("tasks").select("*").eq("group_id", groupId).order("created_at");
     if (error) throw error;
-    return NextResponse.json({ data: tasks ?? [], progress: calculateApprovedProgress(tasks ?? []), currentStage: group.current_stage ?? "proposal" });
+    return NextResponse.json({ data: tasks ?? [], progress: calculateApprovedProgress(tasks ?? []), weightsComplete: hasCompleteTaskWeights(tasks ?? []), currentStage: group.current_stage ?? "proposal" });
   } catch (error) { return apiErrorResponse(error); }
 }
 
