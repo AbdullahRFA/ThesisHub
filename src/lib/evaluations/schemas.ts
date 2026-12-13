@@ -30,5 +30,4 @@ export const saveEvaluationSchema = z.object({
 
 export const publishEvaluationsSchema = z.object({
   groupId: z.string().uuid(),
-  reason: z.string().trim().min(1).max(1000).optional(),
 });

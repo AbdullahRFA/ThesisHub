@@ -1,6 +1,6 @@
 begin;
 \ir helpers/roles.psql
-select plan(5);
+select plan(6);
 select test_helpers.create_user('e1600000-0000-4000-8000-000000000001','eval-student-a@example.test');
 select test_helpers.create_user('e1600000-0000-4000-8000-000000000002','eval-student-b@example.test');
 select test_helpers.create_user('e1600000-0000-4000-8000-000000000003','eval-teacher@example.test');
@@ -30,10 +30,14 @@ insert into public.evaluations(id,assignment_id,group_id,session_id,criterion,st
  ('e1600000-0000-4000-8000-000000000010','e1600000-0000-4000-8000-000000000007',:'group_a','e1600000-0000-4000-8000-000000000006','Literature Review','e1600000-0000-4000-8000-000000000001',18,'published',now()),
  ('e1600000-0000-4000-8000-000000000011','e1600000-0000-4000-8000-000000000008',:'group_a','e1600000-0000-4000-8000-000000000006','Methodology','e1600000-0000-4000-8000-000000000001',16,'draft',null),
  ('e1600000-0000-4000-8000-000000000012','e1600000-0000-4000-8000-000000000009',:'group_b','e1600000-0000-4000-8000-000000000006','Literature Review','e1600000-0000-4000-8000-000000000002',15,'published',now());
+insert into public.evaluation_results(id,group_id,session_id,student_user_id,criterion_averages,total,status,published_at) values
+ ('e1600000-0000-4000-8000-000000000013',:'group_a','e1600000-0000-4000-8000-000000000006','e1600000-0000-4000-8000-000000000001','{"Literature Review":18}'::jsonb,18,'published',now()),
+ ('e1600000-0000-4000-8000-000000000014',:'group_b','e1600000-0000-4000-8000-000000000006','e1600000-0000-4000-8000-000000000002','{"Literature Review":15}'::jsonb,15,'published',now());
 reset role;
 set local role authenticated;
 select test_helpers.assume_user('e1600000-0000-4000-8000-000000000001');
-select is((select count(*)::integer from public.evaluations),1,'student sees only their own published marks');
+select is((select count(*)::integer from public.evaluations),0,'student cannot read evaluator component marks');
+select is((select count(*)::integer from public.evaluation_results),1,'student sees only their own published final result');
 select is((select count(*)::integer from public.evaluator_assignments),0,'student cannot inspect evaluator appointments');
 select throws_ok($$insert into public.evaluator_assignments(session_id,group_id,criterion,evaluator_user_id,appointed_by) values ('e1600000-0000-4000-8000-000000000006','e1600000-0000-4000-8000-000000000001','Methodology','e1600000-0000-4000-8000-000000000003','e1600000-0000-4000-8000-000000000001')$$,'42501',null,'students cannot appoint evaluators directly');
 select test_helpers.assume_user('e1600000-0000-4000-8000-000000000003');
