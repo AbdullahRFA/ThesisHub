@@ -2,13 +2,13 @@
 
 ## Feature 11: Submissions and review
 
-**Status:** implemented on `feature/11-submissions`; not yet pushed or merged.
+**Status:** implemented and pushed to `origin/feature/11-submissions`; merged locally into `main` at `7ea4b71`. The local main merge has not been pushed to `origin/main`.
 
 - Added immutable submission versions, server-time late flag, optional demo link, feedback review and group/supervisor scoped RLS. Approval updates the existing task status so approved-task progress uses the established Feature 10 calculation; requesting revision reopens an approved task.
 - Added transactional submission/review RPCs, APIs, student upload/version-history UI and safe download checks. Uploads reuse Feature 04 private signed URLs, byte validation and ClamAV scan gate. TSK-04 cancellation behavior now follows the submissions-backed task flag.
 - Added student version history/upload UI and Teacher review controls. API inventory entries are recorded. `.env.example` requires no new settings; `docs/DECISIONS.md` requires no new decisions.
 - Verification: lint, typecheck, unit tests (44 across 12 files), Playwright e2e (2 Chromium tests), and production build passed. The `015_submissions_rls.test.sql` test is committed but pgTAP execution, database reset and generated types are deferred until Docker-compatible Supabase is available; hosted databases remain unchanged.
-- Next: commit the implementation, push `feature/11-submissions`, merge to main with a merge commit, sync main, and confirm the main build.
+- Local `main` was synced with `origin/main` after the merge, and `npm run build` passed on the merged main tree.
 
 ## Feature 10: Thesis workflow and tasks
 
