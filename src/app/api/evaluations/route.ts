@@ -27,6 +27,7 @@ export async function GET(request: Request) {
     const { data: assignments, error: assignmentsError } = await assignmentQuery;
     if (assignmentsError) throw assignmentsError;
     if (!chairman && !student && (!teacher || !assignments?.length)) throw new ApiError(404, "not_found", "Evaluation not found.");
+    const myAssignments = (assignments ?? []).filter((assignment) => assignment.evaluator_user_id === actor.user.id);
     const assignmentIds = (assignments ?? []).map((assignment) => assignment.id);
     let query = admin.from("evaluations").select("id,assignment_id,criterion,student_user_id,mark,feedback,status,published_at,updated_at").eq("group_id", groupId);
     if (student && !chairman) query = query.in("status", ["published", "amended"]);
@@ -34,7 +35,12 @@ export async function GET(request: Request) {
     const { data: rows, error: evaluationsError } = await query.order("criterion");
     if (evaluationsError) throw evaluationsError;
     const visibleRows = student && !chairman ? (rows ?? []).filter((row) => row.student_user_id === null || row.student_user_id === actor.user.id) : rows ?? [];
-    return NextResponse.json({ data: visibleRows, assignments: chairman ? assignments ?? [] : student ? [] : assignments ?? [], group, session }, { headers: { "Cache-Control": "no-store" } });
+    const { data: groupMembers, error: membersError } = !student
+      ? await admin.from("group_members").select("student_user_id,profiles!inner(full_name)").eq("group_id", groupId)
+      : { data: [], error: null };
+    if (membersError) throw membersError;
+    const members = (groupMembers ?? []).map((member) => ({ userId: member.student_user_id, name: (member.profiles as unknown as { full_name: string }).full_name }));
+    return NextResponse.json({ data: visibleRows, assignments: chairman ? assignments ?? [] : student ? [] : myAssignments, myAssignments, members, canMark: teacher && myAssignments.length > 0, group, session }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return apiErrorResponse(error);
   }
