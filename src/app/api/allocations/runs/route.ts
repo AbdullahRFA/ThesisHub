@@ -9,6 +9,22 @@ import { createAllocationRunSchema } from "@/lib/allocation/schemas";
 import { notify } from "@/lib/notifications";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
+export async function GET(request: Request) {
+  try {
+    const actor = await requireRole(["chairman", "super_admin"], { request });
+    const sessionId = new URL(request.url).searchParams.get("sessionId");
+    if (!sessionId) throw new ApiError(400, "bad_request", "sessionId is required.");
+    const admin = getSupabaseAdminClient();
+    const { data: session, error: sessionError } = await admin.from("academic_sessions").select("department_id").eq("id", sessionId).maybeSingle();
+    if (sessionError) throw sessionError;
+    if (!session) throw new ApiError(404, "not_found", "Portal not found.");
+    if (!actor.roles.some((role) => role.role === "super_admin" || (role.role === "chairman" && role.departmentId === session.department_id))) throw new ApiError(403, "forbidden", "You cannot review allocation runs for this portal.");
+    const { data: runs, error } = await admin.from("allocation_runs").select("id,status,started_at,completed_at,published_at,failure").eq("session_id", sessionId).order("started_at", { ascending: false });
+    if (error) throw error;
+    return NextResponse.json({ data: runs ?? [] });
+  } catch (error) { return apiErrorResponse(error); }
+}
+
 export async function POST(request: Request) {
   try {
     const actor = await requireRole(["chairman", "super_admin"], { request });
