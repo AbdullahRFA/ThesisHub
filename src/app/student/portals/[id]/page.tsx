@@ -15,7 +15,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (member && actor.roles.some((role) => role.role === "student")) {
     const { data: ownMembership } = await admin.from("group_members").select("group_id").eq("session_id", id).eq("student_user_id", actor.user.id).maybeSingle();
     if (ownMembership) {
-      const { data: allocation } = await admin.from("allocations").select("teacher_user_id,reason,override_reason").eq("group_id", ownMembership.group_id).eq("session_id", id).eq("allocation_runs.status", "published").maybeSingle();
+      const { data: allocation } = await admin.from("allocations").select("teacher_user_id,reason,override_reason,allocation_runs!inner(status)").eq("group_id", ownMembership.group_id).eq("session_id", id).eq("allocation_runs.status", "published").maybeSingle();
       if (allocation) {
         const { data: profile } = allocation.teacher_user_id ? await admin.from("profiles").select("full_name").eq("user_id", allocation.teacher_user_id).maybeSingle() : { data: null };
         const reason = allocation.override_reason

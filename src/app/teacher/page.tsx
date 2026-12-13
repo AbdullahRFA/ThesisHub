@@ -5,7 +5,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 export default async function Page() {
   const actor = await requireUser();
   const admin = getSupabaseAdminClient();
-  const { data: allocations } = await admin.from("allocations").select("group_id,reason,override_reason").eq("teacher_user_id", actor.user.id).eq("allocation_runs.status", "published");
+  const { data: allocations } = await admin.from("allocations").select("group_id,reason,override_reason,allocation_runs!inner(status)").eq("teacher_user_id", actor.user.id).eq("allocation_runs.status", "published");
   const groupIds = [...new Set((allocations ?? []).map((allocation) => allocation.group_id))];
   const { data: groups } = groupIds.length ? await admin.from("groups").select("id,name,session_id").in("id", groupIds) : { data: [] };
   const sessionIds = [...new Set((groups ?? []).map((group) => group.session_id))];

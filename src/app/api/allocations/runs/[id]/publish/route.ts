@@ -4,7 +4,7 @@ import { ApiError, apiErrorResponse } from "@/lib/api/errors";
 import { audit } from "@/lib/audit";
 import { notify } from "@/lib/notifications";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import { mapAllocationError } from "../route";
+import { mapAllocationError } from "@/lib/allocation/api-errors";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {

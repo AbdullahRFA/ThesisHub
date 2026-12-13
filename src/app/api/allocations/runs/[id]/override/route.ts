@@ -6,7 +6,7 @@ import { audit } from "@/lib/audit";
 import { notify } from "@/lib/notifications";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { allocationOverrideSchema } from "@/lib/allocation/schemas";
-import { mapAllocationError } from "../route";
+import { mapAllocationError } from "@/lib/allocation/api-errors";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {

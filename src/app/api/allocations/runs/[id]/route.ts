@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/api/auth";
 import { ApiError, apiErrorResponse } from "@/lib/api/errors";
 import { audit } from "@/lib/audit";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { mapAllocationError } from "@/lib/allocation/api-errors";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -43,10 +44,4 @@ export async function DELETE(request: Request, { params }: RouteContext) {
     await audit({ departmentId: session.department_id, actorId: actor.user.id, action: "allocation.run_discarded", recordType: "allocation_run", recordId: id, oldValue: run.status, newValue: "discarded" });
     return NextResponse.json({ data: { runId: id, status: "discarded" } });
   } catch (error) { return apiErrorResponse(error); }
-}
-
-export function mapAllocationError(error: { code?: string; message: string }): Error {
-  if (error.code === "P0002") return new ApiError(404, "not_found", error.message);
-  if (error.code === "23514" || error.code === "40001") return new ApiError(409, "conflict", error.message);
-  return new Error(error.message);
 }

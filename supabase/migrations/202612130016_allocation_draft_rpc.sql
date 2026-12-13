@@ -67,10 +67,11 @@ begin
   end loop;
 
   insert into public.allocation_runs(session_id,input_snapshot,ranking_method,status,run_by,completed_at)
-  values (p_session_id,p_input_snapshot,v_session.ranking_method,'draft',p_run_by,pg_catalog.clock_timestamp()) returning id into v_run_id;
+  values (p_session_id,p_input_snapshot,v_session.ranking_method,'running',p_run_by,null) returning id into v_run_id;
   insert into public.allocations(run_id,session_id,group_id,teacher_user_id,reason)
     select v_run_id,p_session_id,a."groupId",a."teacherId",coalesce(a.reason,'{}'::jsonb)
     from jsonb_to_recordset(p_allocations) as a("groupId" uuid,"teacherId" uuid,reason jsonb);
+  update public.allocation_runs set status='draft',completed_at=pg_catalog.clock_timestamp() where id=v_run_id;
   return v_run_id;
 end;
 $$;
