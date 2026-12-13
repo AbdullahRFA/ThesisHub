@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 type Criterion = { name: string; marks: number };
-type Teacher = { id: string; name: string; available: boolean };
+type Teacher = { id: string; name: string };
 type Group = { id: string; name: string; supervisorId: string; assignments: Record<string, string[]> };
 type Mode = "supervisor" | "others" | "both";
 
@@ -62,7 +62,7 @@ export function EvaluatorAppointments({
       <h3 className="font-medium">{group.name}</h3>
       <div className="mt-3 space-y-4">{criteria.map((criterion) => {
         const mode = modes[criterion.name];
-        const options = teachers.filter((teacher) => teacher.available && (mode === "both" || (mode === "supervisor" && teacher.id === group.supervisorId) || (mode === "others" && teacher.id !== group.supervisorId)));
+        const options = teachers.filter((teacher) => mode === "both" || (mode === "supervisor" && teacher.id === group.supervisorId) || (mode === "others" && teacher.id !== group.supervisorId));
         return <fieldset key={criterion.name} className="border-t pt-3">
           <legend className="text-sm font-semibold">{criterion.name} ({criterion.marks} marks) · {mode ?? "mode not configured"}</legend>
           {options.length ? <div className="mt-2 flex flex-wrap gap-3">{options.map((teacher) => <label key={teacher.id} className="flex items-center gap-2 text-sm">

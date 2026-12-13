@@ -22,6 +22,7 @@ insert into public.academic_sessions(id,department_id,batch,name,created_by,stat
 insert into public.teacher_sessions(session_id,teacher_user_id,enrolled_by) values
  ('e1700000-0000-4000-8000-000000000006','e1700000-0000-4000-8000-000000000002','e1700000-0000-4000-8000-000000000004'),
  ('e1700000-0000-4000-8000-000000000006','e1700000-0000-4000-8000-000000000003','e1700000-0000-4000-8000-000000000004');
+update public.teacher_sessions set available=false where session_id='e1700000-0000-4000-8000-000000000006' and teacher_user_id='e1700000-0000-4000-8000-000000000003';
 insert into public.session_members(session_id,student_user_id,status,matched_batch,reviewed_by,reviewed_at) values
  ('e1700000-0000-4000-8000-000000000006','e1700000-0000-4000-8000-000000000001','active',true,'e1700000-0000-4000-8000-000000000004',now());
 select public.create_student_group('e1700000-0000-4000-8000-000000000006','Group','e1700000-0000-4000-8000-000000000001') as group_id \gset
