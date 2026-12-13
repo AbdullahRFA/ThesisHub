@@ -14,7 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { data: file, error } = await admin.from("upload_files").select("owner_id, department_id, object_path, scan_status, purpose").eq("id", id).maybeSingle();
     if (error) throw error;
     if (!file || !isFileDownloadable(file.scan_status)) throw new ApiError(404, "not_found", "The file is not available.");
-    let allowed = file.owner_id === actor.user.id;
+    let allowed = file.purpose === "task_attachment" ? false : file.owner_id === actor.user.id;
     if (!allowed && file.purpose === "profile_photo") allowed = actor.roles.some(({ role, departmentId }) =>
       role === "super_admin" || (departmentId === file.department_id && ["teacher", "chairman"].includes(role)));
     if (!allowed && file.purpose === "task_attachment") {

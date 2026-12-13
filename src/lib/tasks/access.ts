@@ -11,12 +11,9 @@ export async function requireGroup(groupId: string) {
 }
 
 export async function isAssignedSupervisor(groupId: string, userId: string): Promise<boolean> {
-  const admin = getSupabaseAdminClient();
-  const { data: runs, error: runError } = await admin.from("allocation_runs").select("id").eq("status", "published");
-  if (runError) throw runError;
-  const runIds = (runs ?? []).map((run) => run.id);
-  if (!runIds.length) return false;
-  const { data, error } = await admin.from("allocations").select("id").eq("group_id", groupId).eq("teacher_user_id", userId).in("run_id", runIds).limit(1);
+  const { data, error } = await getSupabaseAdminClient().from("allocations")
+    .select("id,allocation_runs!inner(status)")
+    .eq("group_id", groupId).eq("teacher_user_id", userId).eq("allocation_runs.status", "published").limit(1);
   if (error) throw error;
   return Boolean(data?.length);
 }
