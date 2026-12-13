@@ -54,14 +54,10 @@ a private reachable scanner service/worker or run the app and daemon in the
 same private network, then verify the network path before accepting real
 uploads. Do not make port 3310 public to let a Vercel function reach it.
 
-The scanner uses ClamAV's `INSTREAM` protocol. For scheduled retries, deploy
-the app with a random `CRON_SECRET`, enable Supabase `pg_cron`, `pg_net` and
-Vault, and keep the app URL and cron secret in Vault. Schedule a five-minute
-POST to `/api/jobs/scan-files` with `Authorization: Bearer <CRON_SECRET>`.
-Supabase Cron invokes the secret-protected route; Vercel Hobby cron is not used
-for frequent jobs. Do not put the secret in a committed migration or SQL job
-body. A role able to inspect `pg_net`'s request queue may see headers while a
-request is queued, so restrict database access appropriately.
+Frequent jobs use Supabase Cron to call secret-protected routes. Deploy the app
+with a random `CRON_SECRET`, enable Supabase `pg_cron`, `pg_net` and Vault, and
+keep the canonical HTTPS app URL and the same cron secret in Vault. In the SQL
+Editor, create the two secrets and run `supabase/cron/frequent-jobs.sql`:
 
 Example setup (run in the Supabase SQL editor after enabling the extensions;
 replace the values directly in the Vault calls and keep them out of Git):
@@ -69,23 +65,14 @@ replace the values directly in the Vault calls and keep them out of Git):
 ```sql
 select vault.create_secret('https://YOUR-APP-DOMAIN', 'thesishub_app_url');
 select vault.create_secret('YOUR_CRON_SECRET', 'thesishub_cron_secret');
-
-select cron.schedule(
-  'thesishub-scan-files',
-  '*/5 * * * *',
-  $$
-  select net.http_post(
-    url := (select decrypted_secret from vault.decrypted_secrets where name = 'thesishub_app_url') || '/api/jobs/scan-files',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'thesishub_cron_secret')
-    ),
-    body := '{}'::jsonb,
-    timeout_milliseconds := 120000
-  );
-  $$
-);
 ```
+
+The script schedules notification delivery and deadline/retention reminders
+every minute, plus ClamAV scan retries every five minutes. Stable job names
+allow safe re-runs. Monitor executions in Supabase Cron. Do not put the secret
+in a committed migration or SQL job body. A role able to inspect `pg_net`'s
+request queue may see headers while a request is queued, so restrict database
+access appropriately. Vercel Hobby cron is not used for frequent jobs.
 
 The scanner uses ClamAV's [INSTREAM protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html).
 See the [official Docker image notes](https://github.com/Cisco-Talos/clamav/blob/main/README.Docker.md)
