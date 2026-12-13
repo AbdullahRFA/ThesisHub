@@ -1,5 +1,17 @@
 # Project progress
 
+## Feature 13: Notification delivery
+
+**Status:** implementation complete on `feature/13-notifications`. Database verification is deferred because the local Supabase runtime is unavailable. Hosted databases remain unchanged.
+
+- Added a recipient-scoped in-app notification inbox with unread count, Realtime insert updates, list endpoint and read endpoint. Notification times display in the notification department's time zone.
+- Reused `notify()` for all SRS 4.9 events. Those event types queue email automatically; Resend sends event-only templates that do not include notification payloads, marks or CGPA. Delivery claims are atomic, retries are bounded with exponential backoff and provider `Retry-After`, and sends use a stable idempotency key. Batch processing is limited to four requests per second, below Resend's documented default 10 requests/second.
+- Added idempotent three-day and one-day reminders for task, group formation and preference deadlines, and Chairmen's portal retention dates (D17). A unique dedupe key prevents duplicates when Cron repeats.
+- Added secret-protected delivery and reminder jobs. Supabase Cron schedules both every minute and scan retries every five minutes; setup and Vault secret steps are in `supabase/README.md` and `supabase/cron/frequent-jobs.sql`.
+- Added unit tests for all 19 SRS event types, safe email content, retry timing, stable idempotency keys and reminder duplicate keys. Added pgTAP coverage for email queue claims and duplicate inserts.
+- Commits: `36e7c56` inbox; `b4e0d9b` Resend queue; `5035a7a` reminders; `aedc628` Supabase Cron; `1a92881` notification tests; `312d048` shared idempotency key helper.
+- Verification: `npm run lint`, `npm run typecheck`, `npm test` (93 tests across 18 files), Playwright E2E (2 tests) and `npm run build` passed. `SUPABASE_TELEMETRY_DISABLED=1 npm run db:reset` failed with `LocalDbRunningError`; `npm run test:rls` failed to connect to `127.0.0.1:54322` (`ECONNREFUSED`). Docker-compatible database reset, pgTAP/RLS execution and generated database types are deferred. Do not apply migrations to hosted DEVELOPMENT until the full database verification phase passes.
+
 ## Feature 12: Evaluation and marks
 
 **Status:** implemented and pushed to `origin/feature/12-evaluation`; merged locally into `main`. The local main merge has not been pushed to `origin/main`. Database verification is deferred.

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-type Notice = { id: string; event: string; data: Record<string, unknown>; read_at: string | null; created_at: string };
+type Notice = { id: string; event: string; data: Record<string, unknown>; read_at: string | null; created_at: string; departments: { timezone: string } };
 
 export function NotificationInbox({ userId }: { userId: string }) {
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -36,7 +36,7 @@ export function NotificationInbox({ userId }: { userId: string }) {
       <h2 className="font-semibold">Recent notifications</h2>
       {notices.length ? <ul className="mt-2 divide-y">{notices.map((notice) => <li key={notice.id} className="py-3">
         <p className={notice.read_at ? "text-sm text-slate-600" : "text-sm font-semibold"}>{notice.event.replaceAll(".", " ").replaceAll("_", " ")}</p>
-        <time className="text-xs text-slate-500" dateTime={notice.created_at}>{new Date(notice.created_at).toLocaleString()}</time>
+        <time className="text-xs text-slate-500" dateTime={notice.created_at}>{new Date(notice.created_at).toLocaleString(undefined, { timeZone: notice.departments.timezone })}</time>
         {!notice.read_at && <button className="ml-2 text-xs text-blue-700 underline" onClick={() => void markRead(notice.id)}>Mark read</button>}
       </li>)}</ul> : <p className="mt-2 text-sm text-slate-600">No notifications yet.</p>}
     </section>

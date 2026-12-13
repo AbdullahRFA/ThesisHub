@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 20) || 20, 1), 100);
     const admin = getSupabaseAdminClient();
     const [{ data, error }, { count, error: countError }] = await Promise.all([
-      admin.from("notifications").select("id,event,data,read_at,created_at").eq("recipient_id", actor.user.id).order("created_at", { ascending: false }).limit(limit),
+      admin.from("notifications").select("id,event,data,read_at,created_at,departments!inner(timezone)").eq("recipient_id", actor.user.id).order("created_at", { ascending: false }).limit(limit),
       admin.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", actor.user.id).is("read_at", null),
     ]);
     if (error) throw error;
