@@ -90,3 +90,13 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - A portal row lock serializes run, discard, override and publish operations. The database also has one-live-run uniqueness and locks student profiles/records and teacher-session capacity rows while creating a draft. Publish and override recheck current capacity against allocation records for that portal.
 - Publication changes the run status and assigned group states in one transaction. Failure leaves the run in Draft and group states unchanged. The ranking method is locked by a database trigger after publication.
 - Published assignment changes use the same override endpoint and require an audit reason; draft overrides do not notify Students or Teachers.
+
+## Feature 10 implementation notes
+
+- A published allocation's teacher is the group's supervisor. Only that assigned Teacher may create, edit, delete/cancel tasks or advance the stage; Students can read their own group's task list and progress. The database exposes authenticated reads under RLS and denies authenticated task writes.
+- Group stages start at Proposal and advance in the SRS order. Current-stage open tasks block advancement; cancelled tasks do not. Advancement also requires active task weights to total exactly 100%.
+- Active task weights may be below 100% while tasks are being planned but cannot exceed 100%, including across concurrent writes. Progress is the sum of approved task weights only; a group exposes `weightsComplete` separately to show whether final progress can be evaluated.
+- Feature 11 will set task approval and submission state. Until then, approved statuses are exercised only by test fixtures; no approval endpoint is exposed here.
+- Task attachments use the existing `task_attachment` upload purpose and private ClamAV scan pipeline. Downloads remain unavailable until scan status is clean and the requester is a group member or assigned supervisor.
+- Teacher task forms display task deadlines in the department's time zone and convert entered deadlines to UTC before submission.
+- No new environment variables were added, so `.env.example` is unchanged.

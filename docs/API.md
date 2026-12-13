@@ -72,10 +72,13 @@ The schema provides department-scoped profile and role reads, append-only audit 
 | Allocation | `DELETE /api/allocations/runs/:id` | Chairman discards a draft, freeing the portal to run again before publication |
 | Allocation | `POST /api/allocations/runs/:id/override` | Chairman changes a draft or published assignment with a required reason and capacity recheck |
 | Allocation | `POST /api/allocations/runs/:id/publish` | Chairman publishes a draft atomically after rechecking capacity |
-| Tasks | `GET /api/tasks` | List tasks |
-| Tasks | `POST /api/tasks` | Create a task |
-| Tasks | `PUT /api/tasks/:id` | Update a task |
-| Tasks | `DELETE /api/tasks/:id` | Delete or cancel a task |
+| Tasks | `GET /api/tasks?groupId=:id` | List group tasks, approved-weight progress, weight completion and current stage for a group member or assigned supervisor; Teacher dashboard exposes task controls for assigned groups |
+| Tasks | `POST /api/tasks` | Assigned supervisor creates a task; audits the change and notifies group members |
+| Tasks | `PUT /api/tasks/:id` | Assigned supervisor edits task details while keeping active weights at or below 100% |
+| Tasks | `DELETE /api/tasks/:id` | Assigned supervisor deletes a task with no submissions; with submissions, requires `{ "reason": "..." }` and cancels it |
+| Tasks | `GET /api/tasks/:id/attachments` | List attachment IDs for a group member or assigned supervisor |
+| Tasks | `POST /api/tasks/:id/attachments` | Associate completed task-attachment uploads `{ "fileIds": ["<uuid>"] }` with a task |
+| Workflow | `POST /api/groups/:id/stage` | Assigned supervisor advances one ordered stage when current-stage tasks are approved and active weights total 100% |
 | Submissions | `POST /api/submissions/upload-url` | Request a private upload URL |
 | Submissions | `POST /api/submissions` | Record a submission version |
 | Submissions | `PATCH /api/submissions/:id/review` | Approve or request revisions |
