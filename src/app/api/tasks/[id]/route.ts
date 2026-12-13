@@ -34,7 +34,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   try {
     const actor = await requireUser(request);
     const { id } = await params;
-    const { task, group } = await requireTaskSupervisor(id, actor.user.id);
+    const { group } = await requireTaskSupervisor(id, actor.user.id);
     const admin = getSupabaseAdminClient();
     const { data: oldTask, error: oldError } = await admin.from("tasks").select("*").eq("id", id).single();
     if (oldError) throw oldError;
