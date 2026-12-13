@@ -18,7 +18,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (sessionError) throw sessionError;
     if (!actor.roles.some((role) => role.role === "super_admin" || (role.role === "chairman" && role.departmentId === session.department_id))) throw new ApiError(403, "forbidden", "You cannot publish this allocation.");
     const { error } = await admin.rpc("publish_allocation_run", { p_run_id: id });
-    if (error) throw mapAllocationError(error);
+    if (error) {
+      await audit({ departmentId: session.department_id, actorId: actor.user.id, action: "allocation.publish_failed", recordType: "allocation_run", recordId: id, oldValue: "draft", newValue: "draft", reason: error.message });
+      const { data: chairs, error: chairError } = await admin.from("user_roles").select("user_id").eq("department_id", session.department_id).eq("role", "chairman");
+      if (chairError) throw chairError;
+      await Promise.all((chairs ?? []).map((chair) => notify({ departmentId: session.department_id, recipientId: chair.user_id, event: "allocation.run_failed", data: { sessionId: run.session_id, runId: id, message: error.message } })));
+      throw mapAllocationError(error);
+    }
     await audit({ departmentId: session.department_id, actorId: actor.user.id, action: "allocation.published", recordType: "allocation_run", recordId: id, oldValue: "draft", newValue: "published" });
 
     const { data: allocations, error: allocationError } = await admin.from("allocations").select("group_id,teacher_user_id").eq("run_id", id);
