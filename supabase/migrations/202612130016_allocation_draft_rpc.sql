@@ -23,6 +23,15 @@ begin
   if v_session.ranking_method::text <> p_input_snapshot->>'rankingMethod' then
     raise exception using errcode='40001', message='Portal ranking method changed during allocation; retry the run';
   end if;
+  -- Serialize membership and CGPA verification edits against this portal snapshot.
+  perform 1 from public.profiles p join public.group_members gm on gm.student_user_id=p.user_id
+    join public.groups g on g.id=gm.group_id
+    where g.session_id=p_session_id and g.state in ('pending','active') for update of p;
+  perform 1 from public.student_records sr join public.group_members gm on gm.student_user_id=sr.user_id
+    join public.groups g on g.id=gm.group_id
+    where g.session_id=p_session_id and g.state in ('pending','active') for update of sr;
+  -- Capacity and availability edits must wait until this snapshot has been checked and stored.
+  perform 1 from public.teacher_sessions where session_id=p_session_id for update;
   if jsonb_typeof(p_allocations) <> 'array' then raise exception using errcode='22023', message='Allocation results must be an array'; end if;
   select count(*)::integer into v_group_count from public.groups where session_id=p_session_id and state in ('pending','active');
   select count(*)::integer into v_result_count from jsonb_array_elements(p_allocations);
