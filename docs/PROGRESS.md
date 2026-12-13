@@ -2,7 +2,7 @@
 
 ## Feature 09: Allocation workflow
 
-**Status:** implemented on `feature/09-allocation-publish`; not yet pushed or merged.
+**Status:** implemented and pushed to `origin/feature/09-allocation-publish`, and merged locally into `main` at `fc97559`. The local `main` merge has not been pushed to `origin/main`.
 
 ### Implemented
 
