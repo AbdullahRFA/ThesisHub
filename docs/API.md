@@ -66,10 +66,12 @@ The schema provides department-scoped profile and role reads, append-only audit 
 | Invitations | `PATCH /api/invitations/:id` | Invitee accepts/rejects, or group creator cancels a pending invitation; acceptance atomically cancels the invitee's other pending invitations in that portal |
 | Preferences | `GET /api/groups/:id/preferences` | Read the group's ranked choices, available portal teachers' research areas and capacity, configured minimum, department time zone and last submission time; the Student screen applies D9 using the available teacher count |
 | Preferences | `PUT /api/groups/:id/preferences` | Atomically replace ranked choices before the preference deadline; accepts `{ "teacherUserIds": ["<uuid>", ...] }`, records submission time in UTC, moves the group to Active, audits the change and notifies every group member |
-| Allocation | `POST /api/allocations/runs` | Start an allocation run |
-| Allocation | `GET /api/allocations/runs/:id` | Read a run and draft results |
-| Allocation | `POST /api/allocations/runs/:id/override` | Override a draft or published assignment |
-| Allocation | `POST /api/allocations/runs/:id/publish` | Publish a draft run |
+| Allocation | `POST /api/allocations/runs` | Chairman starts a portal-local run; the endpoint snapshots eligible groups and teacher inputs, blocks on unverified CGPA, warns on capacity shortage, and stores a draft using the Feature 08 allocator |
+| Allocation | `GET /api/allocations/runs?sessionId=:id` | Chairman lists a portal's allocation runs |
+| Allocation | `GET /api/allocations/runs/:id` | Chairman reviews a run and draft results |
+| Allocation | `DELETE /api/allocations/runs/:id` | Chairman discards a draft, freeing the portal to run again before publication |
+| Allocation | `POST /api/allocations/runs/:id/override` | Chairman changes a draft or published assignment with a required reason and capacity recheck |
+| Allocation | `POST /api/allocations/runs/:id/publish` | Chairman publishes a draft atomically after rechecking capacity |
 | Tasks | `GET /api/tasks` | List tasks |
 | Tasks | `POST /api/tasks` | Create a task |
 | Tasks | `PUT /api/tasks/:id` | Update a task |
@@ -94,3 +96,7 @@ All uploads use private `thesis-private` storage. The upload route validates pur
 Auth routes use the shared database-backed rate limiter keyed with `RATE_LIMIT_HMAC_SECRET`. The Next.js 16 `src/proxy.ts` refreshes Supabase sessions and preserves response cookies. Role-specific layouts recheck the current user and active profile on the server. Database RLS helpers also reject deactivated accounts.
 
 Preference writes use the server-only `submit_group_preferences` database function. It locks the portal and group, checks `preference_deadline` against database server time, rejects duplicate or unavailable teachers, enforces the effective minimum (`min(portal minimum, currently available portal teachers)`), replaces the full ranked list, records `groups.preference_submitted_at` in UTC, and moves the group to Active in one transaction. Authenticated clients can read their group's choices but cannot write preference rows directly. The submission instant is the final-preference tie-breaker for allocation; screens format it in the department time zone.
+
+Allocation runs use the shared Feature 08 `allocateSupervisors` function. The server snapshots confirmed groups, verified CGPA, preferences, portal teachers, research tags, per-portal capacity and load calculated from published allocations. A database transaction locks the portal, group member records and teacher capacity rows, rejects stale or unverified inputs, and writes the draft. Draft snapshots are readable only by department Chairmen; allocation rows are visible to Students and Teachers only after publication. A unique live-run index and portal lock serialize concurrent runs. Drafts can be discarded and retried before publication. Overrides require a reason and recheck capacity. Publication locks the portal and selected teachers, rechecks capacity, changes the run to Published and marks allocated groups Assigned in one transaction. Unallocated groups keep their current state. A forced database exception after those writes is covered by the RLS transaction test and rolls both changes back. After publication, no new run is accepted; overrides remain available with audit entries and notifications. The published ranking method is immutable.
+
+Allocation run, failure, override and publication events are audited. Chairmen receive completion/failure, capacity shortage and unallocated-group notifications. Students and Teachers receive assignment notifications only after publication (or a published override). Students see their group's supervisor and assignment reason in the portal; assigned Teachers see their groups and reasons in the dashboard.

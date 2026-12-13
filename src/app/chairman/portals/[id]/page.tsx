@@ -5,6 +5,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { PortalControls } from "@/components/portals/portal-controls";
 import { TeacherEnrolment } from "@/components/portals/teacher-enrolment";
 import { ChairmanGroups } from "@/components/groups/chairman-groups";
+import { AllocationWorkspace } from "@/components/allocation/allocation-workspace";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requireUser(); const { id } = await params; const admin = getSupabaseAdminClient();
   const { data } = await admin.from("academic_sessions").select("id,name,batch,department_id,status,group_size_limit,minimum_preferences,default_capacity").eq("id", id).maybeSingle();
@@ -12,8 +13,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!actor.roles.some((r) => r.role === "super_admin" || (r.role === "chairman" && r.departmentId === data.department_id))) throw new ApiError(403, "forbidden", "You cannot manage this portal.");
   const [{ data: teachers }, { data: enrolled }] = await Promise.all([
     admin.from("teacher_profiles").select("user_id,profiles!inner(full_name,email)").eq("department_id", data.department_id),
-    admin.from("teacher_sessions").select("teacher_user_id").eq("session_id", id),
+    admin.from("teacher_sessions").select("teacher_user_id,capacity,available").eq("session_id", id),
   ]);
   const mappedTeachers = (teachers ?? []).map((teacher) => { const profile = teacher.profiles as unknown as { full_name: string; email: string }; return { user_id: teacher.user_id, full_name: profile.full_name, email: profile.email }; });
-  return <main className="mx-auto max-w-4xl p-8"><a href="/chairman" className="text-sm text-blue-700">← Chairman dashboard</a><h1 className="mt-4 text-3xl font-bold">{data.name}</h1><p className="mt-2 text-slate-600">Batch {data.batch} · {data.status} · Groups up to {data.group_size_limit} · Minimum preferences {data.minimum_preferences} · Default teacher capacity {data.default_capacity}</p><PortalControls sessionId={id} status={data.status} /><TeacherEnrolment sessionId={id} defaultCapacity={data.default_capacity} teachers={mappedTeachers} enrolledIds={(enrolled ?? []).map((row) => row.teacher_user_id)} /><ChairmanGroups sessionId={id} /></main>;
+  const enrolledById = new Map((enrolled ?? []).map((row) => [row.teacher_user_id, row]));
+  const allocationTeachers = mappedTeachers.filter((teacher) => enrolledById.has(teacher.user_id)).map((teacher) => ({ user_id: teacher.user_id, full_name: teacher.full_name, available: Boolean(enrolledById.get(teacher.user_id)?.available) }));
+  return <main className="mx-auto max-w-4xl p-8"><a href="/chairman" className="text-sm text-blue-700">← Chairman dashboard</a><h1 className="mt-4 text-3xl font-bold">{data.name}</h1><p className="mt-2 text-slate-600">Batch {data.batch} · {data.status} · Groups up to {data.group_size_limit} · Minimum preferences {data.minimum_preferences} · Default teacher capacity {data.default_capacity}</p><PortalControls sessionId={id} status={data.status} /><TeacherEnrolment sessionId={id} defaultCapacity={data.default_capacity} teachers={mappedTeachers} enrolledIds={(enrolled ?? []).map((row) => row.teacher_user_id)} /><ChairmanGroups sessionId={id} /><AllocationWorkspace sessionId={id} teachers={allocationTeachers} /></main>;
 }

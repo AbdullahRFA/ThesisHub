@@ -1,8 +1,31 @@
 # Project progress
 
+## Feature 09: Allocation workflow
+
+**Status:** implemented on `feature/09-allocation-publish`; not yet pushed or merged.
+
+### Implemented
+
+- Added RLS-protected `allocation_runs` and `allocations`. Draft run snapshots are Chairman-only; Students and Teachers can read assignment rows only after publication. Authenticated writes are denied.
+- Reused the Feature 08 allocator through a frozen portal snapshot, preserving its ranking and assignment behavior. Eligible groups with any unverified CGPA block the run and return member names. Capacity shortage and unallocated-group warnings are sent to Chairmen.
+- Added portal-locked draft creation, draft review/discard, reasoned overrides with capacity rechecks, and transactional publication. Concurrent live runs are prevented; publication updates the run and group states atomically, with capacity rechecked against portal allocation rows.
+- Published ranking changes are blocked in the database. Runs, failures, overrides and publication are audited. Completion, failure, shortage, unallocated-group and post-publication assignment notifications are wired.
+- Added Chairman run/review controls and supervisor/reason views for Students and assigned Teachers. No new environment variables were needed; `.env.example` is unchanged.
+- Added pgTAP coverage for concurrent live-run rejection, draft visibility, capacity rechecks, ranking lock, forced mid-publication rollback, published visibility and override reason persistence.
+
+### Verification
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm test` — passed (38 tests across 11 files).
+- `PLAYWRIGHT_PORT=3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` — passed (2 Chromium tests); local server binding required execution with permission outside the sandbox.
+- `npm run build` — passed using Next.js webpack mode.
+- `npm run db:reset` — deferred: the Supabase CLI reached `127.0.0.1:54322` but the local database service could not be inspected (`LocalDbRunningError`). Therefore the new migrations and pgTAP/RLS tests have not run, and database types have not been generated. No hosted database was changed.
+- Before production release, run `npm run db:reset`, `npm run test:rls` and `npm run db:types:local` in a Docker-compatible Supabase runtime; fix any migration/test issues and generate the committed database types before applying migrations to hosted DEVELOPMENT.
+
 ## Feature 08: Allocation algorithm
 
-**Status:** verified, pushed to `origin/feature/08-allocation-engine`, and merged locally into `main` at `d198492`. The local `main` merge has not been pushed to `origin/main`.
+**Status:** verified, pushed to `origin/feature/08-allocation-engine`, and merged into `main` at `d198492` (included in `origin/main` at `a13c4a5`).
 
 ### Implemented
 
@@ -25,7 +48,7 @@
 
 ## Feature 07: Preferences
 
-**Status:** implemented and committed on `feature/07-preferences`; awaiting final push and local merge under the repository workflow.
+**Status:** verified, pushed to `origin/feature/07-preferences`, and merged into `main` at `f4909c4`.
 
 ### Implemented
 

@@ -82,3 +82,11 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - An unallocated result has `teacherId: null` and a reason. The engine does not change group state, preserving D5; persistence creates the allocation record and leaves the current state intact.
 - Capacity and current load are non-negative safe integers. Teachers already at or above capacity receive no new assignments, and zero-capacity teachers are never used for ratio calculation.
 - Load ratios are compared by integer cross multiplication. Group averages use exact decimal arithmetic from the supplied CGPA numbers rather than floating-point division.
+
+## Feature 09 implementation notes
+
+- Allocation persistence stores one run-local record per eligible group, including teacherless results and the engine's reason. A teacherless group retains its existing state until a Chairman publishes a teacher override.
+- Run snapshots contain allocation inputs and are readable only by department Chairmen because they include CGPA. Student and Teacher RLS reads expose allocation rows only when the run is Published.
+- A portal row lock serializes run, discard, override and publish operations. The database also has one-live-run uniqueness and locks student profiles/records and teacher-session capacity rows while creating a draft. Publish and override recheck current capacity against allocation records for that portal.
+- Publication changes the run status and assigned group states in one transaction. Failure leaves the run in Draft and group states unchanged. The ranking method is locked by a database trigger after publication.
+- Published assignment changes use the same override endpoint and require an audit reason; draft overrides do not notify Students or Teachers.
