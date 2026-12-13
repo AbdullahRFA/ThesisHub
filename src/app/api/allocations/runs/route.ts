@@ -61,9 +61,10 @@ export async function POST(request: Request) {
       p_allocations: preview.result.allocations,
     });
     if (createError) {
-      await admin.rpc("record_allocation_failure", { p_session_id: sessionId, p_run_by: actor.user.id, p_input_snapshot: frozenInput, p_failure: createError.message });
-      await audit({ departmentId: snapshot.departmentId, actorId: actor.user.id, action: "allocation.run_failed", recordType: "allocation_run", newValue: { status: "failed", error: createError.message } });
-      await notifyChairmen(admin, snapshot.departmentId, "allocation.run_failed", { sessionId, message: createError.message });
+      const { data: failedRunId, error: failureRecordError } = await admin.rpc("record_allocation_failure", { p_session_id: sessionId, p_run_by: actor.user.id, p_input_snapshot: frozenInput, p_failure: createError.message });
+      if (failureRecordError) throw failureRecordError;
+      await audit({ departmentId: snapshot.departmentId, actorId: actor.user.id, action: "allocation.run_failed", recordType: "allocation_run", recordId: failedRunId, newValue: { status: "failed", error: createError.message } });
+      await notifyChairmen(admin, snapshot.departmentId, "allocation.run_failed", { sessionId, runId: failedRunId, message: createError.message });
       if (createError.code === "40001" || createError.code === "23514" || createError.code === "23505") throw new ApiError(409, "conflict", createError.message);
       throw createError;
     }
