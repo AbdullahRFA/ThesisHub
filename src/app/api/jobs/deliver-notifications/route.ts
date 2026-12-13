@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sendNotificationEmail } from "@/lib/notifications/email-delivery";
+import { emailRetryDelaySeconds } from "@/lib/notifications/retry";
 
 export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     } catch (deliveryError) {
       const errorMessage = deliveryError instanceof Error ? deliveryError.message.slice(0, 500) : "Email delivery failed.";
       const retryAfter = deliveryError && typeof deliveryError === "object" && "retryAfter" in deliveryError && typeof deliveryError.retryAfter === "number" ? deliveryError.retryAfter : 0;
-      const backoffSeconds = Math.max(retryAfter, Math.min(21600, 60 * 2 ** Math.max(0, notice.email_attempts - 1)));
+      const backoffSeconds = emailRetryDelaySeconds(notice.email_attempts, retryAfter);
       await admin.from("notifications").update({
         email_status: "failed", email_claimed_at: null, email_last_error: errorMessage,
         email_next_attempt_at: new Date(Date.now() + backoffSeconds * 1000).toISOString(),
