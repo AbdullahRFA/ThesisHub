@@ -2,7 +2,7 @@
 
 ## Feature 10: Thesis workflow and tasks
 
-**Status:** implemented on `feature/10-tasks`; the six required Conventional Commits and one Teacher workspace commit are present. Local application checks passed. Push and merge are pending.
+**Status:** implemented and pushed to `origin/feature/10-tasks`; merged locally into `main` at `dc4fd76`. The local `main` merge has not been pushed to `origin/main`.
 
 ### Implemented
 
