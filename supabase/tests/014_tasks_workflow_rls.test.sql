@@ -1,6 +1,6 @@
 begin;
 \ir helpers/roles.psql
-select plan(8);
+select plan(10);
 select test_helpers.create_user('e1000000-0000-4000-8000-000000000001','task-student@example.test');
 select test_helpers.create_user('e1000000-0000-4000-8000-000000000002','task-teacher@example.test');
 select test_helpers.create_user('e1000000-0000-4000-8000-000000000003','task-chair@example.test');
@@ -28,6 +28,8 @@ select test_helpers.assume_user('e1000000-0000-4000-8000-000000000002');
 select is((select count(*)::integer from public.tasks),2,'assigned supervisor can read tasks');
 reset role;
 set local role service_role;
+select throws_ok(format('select public.advance_group_stage(%L,%L)', :'group_id','e1000000-0000-4000-8000-000000000002'),'23514',null,'stage advancement is blocked while current-stage tasks remain open');
+select throws_ok(format('insert into public.tasks(group_id,title,stage,weight,created_by) values (%L,%L,%L,%s,%L)', :'group_id','Excess weight','proposal','1.01','e1000000-0000-4000-8000-000000000002'),'23514',null,'database prevents active task weights from exceeding 100 percent');
 update public.tasks set status='approved' where id='e1000000-0000-4000-8000-000000000007';
 update public.tasks set status='approved' where id='e1000000-0000-4000-8000-000000000008';
 select is(public.group_task_progress(:'group_id'),100::numeric,'progress sums approved task weights');
