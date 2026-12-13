@@ -1,5 +1,26 @@
 # Project progress
 
+## Feature 10: Thesis workflow and tasks
+
+**Status:** implemented on `feature/10-tasks`; the six required Conventional Commits and one Teacher workspace commit are present. Local application checks passed. Push and merge are pending.
+
+### Implemented
+
+- Added task and attachment tables with RLS, ordered group stages, approved-task progress, a serialized 100% active-weight cap, and a database stage advancement gate.
+- Added task list/create/edit/delete/cancel APIs. All task management and stage changes check the group's current published supervisor; group members can read tasks and progress.
+- Added Teacher dashboard controls for task CRUD, file attachment, progress review and stage advancement. Deadlines use the department time zone in the form and are stored in UTC.
+- Task changes are audited, new tasks notify all group members, and attachments use the existing private upload plus ClamAV pipeline with clean-file download checks.
+- Added unit and pgTAP coverage for permissions, approved-only progress, 100% weights, stage order and stage gates. `.env.example` needs no change.
+
+### Verification
+
+- `npm run lint` — passed with no warnings.
+- `npm run typecheck` — passed.
+- `npm test` — passed (42 tests across 12 files).
+- `PLAYWRIGHT_PORT=3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` — passed (2 Chromium tests).
+- `npm run build` — passed using Next.js webpack mode.
+- `SUPABASE_TELEMETRY_DISABLED=1 npm run db:reset` — deferred after the CLI reported `LocalDbRunningError` while inspecting `127.0.0.1:54322`. `npm run test:rls` and `npm run db:types:local` were not run because the local Supabase database is unavailable. No hosted database was changed; generated database types remain deferred.
+
 ## Feature 09: Allocation workflow
 
 **Status:** implemented and pushed to `origin/feature/09-allocation-publish`, and merged locally into `main` at `fc97559`. The local `main` merge has not been pushed to `origin/main`.
