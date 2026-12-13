@@ -2,7 +2,7 @@
 
 ## Feature 12: Evaluation and marks
 
-**Status:** implemented on `feature/12-evaluation`; local verification passed, database verification is deferred, and branch push/merge remain.
+**Status:** implemented and pushed to `origin/feature/12-evaluation`; merged locally into `main`. The local main merge has not been pushed to `origin/main`. Database verification is deferred.
 
 - Added RLS-protected evaluator assignments, per-evaluator draft evaluations and per-student published results. Students cannot read raw evaluator marks and can read only their own published result. Teachers can read marks only for criteria they were appointed to evaluate; Chairmen can review the portal.
 - Added per-group, per-criterion evaluator appointments after allocation publication. Appointments follow the portal's evaluator mode, use portal enrollment independently of allocation availability, are audited transactionally, and notify assigned evaluators and group members.
