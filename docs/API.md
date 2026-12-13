@@ -79,6 +79,11 @@ The schema provides department-scoped profile and role reads, append-only audit 
 | Tasks | `GET /api/tasks/:id/attachments` | List attachment IDs for a group member or assigned supervisor |
 | Tasks | `POST /api/tasks/:id/attachments` | Associate completed task-attachment uploads `{ "fileIds": ["<uuid>"] }` with a task |
 | Workflow | `POST /api/groups/:id/stage` | Assigned supervisor advances one ordered stage when current-stage tasks are approved and active weights total 100% |
+| Submissions | `GET /api/submissions?taskId=:id` | List immutable versions for a group member or assigned supervisor |
+| Submissions | `POST /api/submissions` | Attach a completed private upload to a task as the next version; server time sets the late flag |
+| Submissions | `PATCH /api/submissions/:id/review` | Assigned supervisor approves or requests revision with feedback |
+| Files | `POST /api/files/upload-url` | Existing shared pipeline accepts `purpose: submission`; PDF, DOCX, PPTX and ZIP are limited to 10 MB |
+| Files | `GET /api/files/:id/download` | Submission downloads require group membership or assigned supervisor and a clean ClamAV status |
 | Submissions | `POST /api/submissions/upload-url` | Request a private upload URL |
 | Submissions | `POST /api/submissions` | Record a submission version |
 | Submissions | `PATCH /api/submissions/:id/review` | Approve or request revisions |

@@ -5,6 +5,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { thesisStageLabels, thesisStages } from "@/lib/tasks/schemas";
 
 type Task = { id: string; title: string; description: string; stage: typeof thesisStages[number]; deadline: string | null; weight: number; status: "open" | "approved" | "cancelled"; has_submissions: boolean };
+type Submission = { id:string; version:number; is_late:boolean; status:string; feedback:string|null; upload_file_id:string };
 
 export function GroupTaskWorkspace({ groupId, timezone }: { groupId: string; timezone: string }) {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -20,6 +21,7 @@ export function GroupTaskWorkspace({ groupId, timezone }: { groupId: string; tim
   const [attachment, setAttachment] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [submissions,setSubmissions]=useState<Record<string,Submission[]>>({});
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/tasks?groupId=${groupId}`);
@@ -29,6 +31,8 @@ export function GroupTaskWorkspace({ groupId, timezone }: { groupId: string; tim
     setProgress(result.progress);
     setWeightsComplete(result.weightsComplete);
     setCurrentStage(result.currentStage);
+    const lists=await Promise.all((result.data as Task[]).map(async task=>{const response=await fetch(`/api/submissions?taskId=${task.id}`);const value=await response.json();return [task.id,response.ok?value.data:[]] as const;}));
+    setSubmissions(Object.fromEntries(lists));
   }, [groupId]);
 
   useEffect(() => {
@@ -96,9 +100,14 @@ export function GroupTaskWorkspace({ groupId, timezone }: { groupId: string; tim
     finally { setBusy(false); }
   }
 
+  async function reviewSubmission(id:string,decision:"approved"|"revision_requested"){
+    const feedback=window.prompt(decision==="approved"?"Feedback for this submission:":"Explain what needs revision:");if(!feedback?.trim())return;
+    setBusy(true);try{const response=await fetch(`/api/submissions/${id}/review`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision,feedback})});const result=await response.json();if(!response.ok)throw new Error(result.error?.message??"Review failed.");await load();setMessage(decision==="approved"?"Submission approved.":"Revision requested.");}catch(error){setMessage(error instanceof Error?error.message:"Review failed.");}finally{setBusy(false);}
+  }
+
   return <section className="mt-4 rounded-lg border border-slate-200 p-4" aria-label={`Tasks for group ${groupId}`}>
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="font-semibold">Thesis tasks</h4><p className="text-sm text-slate-600">Stage: {thesisStageLabels[currentStage]} · Approved progress: {progress}% · Weights {weightsComplete ? "total 100%" : "incomplete"}</p></div><button type="button" onClick={advance} disabled={busy || !weightsComplete || currentStage === "defense"} className="rounded border px-3 py-2 text-sm disabled:opacity-50">Advance stage</button></div>
-    <ul className="mt-3 divide-y">{tasks.map((task) => <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><div><p className="font-medium">{task.title} <span className="text-sm font-normal text-slate-600">· {task.weight}% · {task.status}</span></p><p className="text-sm text-slate-600">{thesisStageLabels[task.stage]}{task.deadline ? ` · Due ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: timezone }).format(new Date(task.deadline))} (${timezone})` : ""}</p></div>{task.status !== "cancelled" && <div className="flex gap-2"><button type="button" onClick={() => beginEdit(task)} disabled={busy} className="rounded border px-2 py-1 text-sm">Edit</button><button type="button" onClick={() => void remove(task)} disabled={busy} className="rounded border px-2 py-1 text-sm">Delete / cancel</button></div>}</li>)}</ul>
+    <ul className="mt-3 divide-y">{tasks.map((task) => <li key={task.id} className="py-2"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{task.title} <span className="text-sm font-normal text-slate-600">· {task.weight}% · {task.status}</span></p><p className="text-sm text-slate-600">{thesisStageLabels[task.stage]}{task.deadline ? ` · Due ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: timezone }).format(new Date(task.deadline))} (${timezone})` : ""}</p></div>{task.status !== "cancelled" && <div className="flex gap-2"><button type="button" onClick={() => beginEdit(task)} disabled={busy} className="rounded border px-2 py-1 text-sm">Edit</button><button type="button" onClick={() => void remove(task)} disabled={busy} className="rounded border px-2 py-1 text-sm">Delete / cancel</button></div>}</div>{(submissions[task.id]??[]).map(item=><div key={item.id} className="mt-2 rounded border p-3 text-sm">Version {item.version}{item.is_late?" · Late":""} · {item.status}<button type="button" className="ml-2 text-blue-700 underline" onClick={async()=>{const r=await fetch(`/api/files/${item.upload_file_id}/download`);const j=await r.json();if(r.ok)window.open(j.url,"_blank","noopener,noreferrer");else setMessage(j.error?.message??"Download unavailable.");}}>Download</button><div className="mt-2 flex gap-2"><button disabled={busy} onClick={()=>void reviewSubmission(item.id,"approved")} className="rounded border px-2 py-1">Approve</button><button disabled={busy} onClick={()=>void reviewSubmission(item.id,"revision_requested")} className="rounded border px-2 py-1">Request revision</button></div>{item.feedback&&<p className="mt-1">Feedback: {item.feedback}</p>}</div>)}</li>)}</ul>
     <form onSubmit={submit} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2">
       <label className="grid gap-1 text-sm">Title<input required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} className="rounded border px-3 py-2" /></label>
       <label className="grid gap-1 text-sm">Stage<select value={stage} onChange={(event) => setStage(event.target.value as typeof stage)} className="rounded border px-3 py-2">{thesisStages.map((item) => <option key={item} value={item}>{thesisStageLabels[item]}</option>)}</select></label>
