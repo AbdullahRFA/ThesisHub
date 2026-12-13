@@ -18,6 +18,7 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - **D14** Retention deletion removes the portal's thesis records and files. It keeps user accounts and audit entries, including the record of the deletion.
 - **D15** Store times in UTC, show them in the department's time zone, and check deadlines with server time.
 - **D16** Evaluation produces numeric criterion averages and a numeric total out of 100; there are no letter grades. Persist unrounded values and round half up to two decimal places only when displaying marks.
+- **D17** NOT-03 sends Student reminders three and one days before task, group-formation and preference deadlines. Chairmen receive retention-date reminders at the same intervals. Every event in the SRS 4.9 recipient/event table is queued for email.
 
 ## Feature 01 decisions
 
@@ -31,7 +32,7 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 
 - Department rows are readable by department members; Chairmen and Super Admins can read managed profiles and role assignments. Authenticated users can edit only their own profile name and photo. Department and role writes stay server-only.
 - Audit rows are append-only, including for the server API role. A Super Admin seed command invites the configured first account and assigns the global `super_admin` role.
-- Notifications are readable by their recipient. Recipients can update only `read_at`; server code creates records and manages email delivery state.
+- Notifications are readable by their recipient. Recipients can update only `read_at`; server code creates records and manages email delivery state. Feature 13 adds realtime inbox updates, Resend delivery, retry claims and reminder deduplication.
 - Rate-limit subjects are HMAC-SHA256 digests keyed by `RATE_LIMIT_HMAC_SECRET`; raw addresses are not stored. Limits are enforced per IP and optionally per authenticated user.
 - CSRF protection requires an exact same-origin `Origin` on unsafe cookie-authenticated requests. Production should set `NEXT_PUBLIC_APP_URL` to the canonical application origin.
 

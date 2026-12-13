@@ -17,7 +17,7 @@ Route handlers should use the shared modules below rather than implementing a se
 - `parseJson(request, schema)` validates request bodies with Zod. `parsePagination(searchParams)` caps page size at 100, and `paginatedResponse(data, pagination, total)` returns consistent metadata.
 - `apiErrorResponse(error)` returns `{ "error": { "code": "...", "message": "...", "details": {} } }`; unexpected server errors do not expose internal messages. Rate-limit errors include `Retry-After`.
 - `enforceRateLimit(request, { scope, maxRequests, windowSeconds, userId })` uses HMAC digests of the client IP and, when available, user ID. It requires `RATE_LIMIT_HMAC_SECRET` and writes through a server-only Supabase secret-key client.
-- `audit(entry)` and `notify(input)` write through the server-only client. Important notifications start with email status `pending`; delivery and retry workers will be added with notification delivery work.
+- `audit(entry)` and `notify(input)` write through the server-only client. The SRS 4.9 events are inserted in-app immediately; those same events are queued for email. Repeating a reminder with the same dedupe key returns the existing notification.
 
 The schema provides department-scoped profile and role reads, append-only audit entries, recipient-only notification reads, and private rate-limit counters. Student official records are readable only by the student, Chairman or Super Admin; authenticated clients have no write privilege on them. The `GET /api/audit-logs` route must use the server role guard and remains constrained by database RLS for authenticated queries. The secret key bypasses RLS and must only be used after explicit server-side authorization.
 
@@ -46,6 +46,8 @@ The schema provides department-scoped profile and role reads, append-only audit 
 | Files | `POST /api/files/:id/complete` | Verify stored bytes and queue the upload for malware scanning |
 | Files | `GET /api/files/:id/download` | Return a 60-second signed URL only for clean, authorized files |
 | Jobs | `POST /api/jobs/scan-files` | Secret-protected ClamAV scan/retry batch; requires `Authorization: Bearer $CRON_SECRET` |
+| Jobs | `POST /api/jobs/deliver-notifications` | Claim and send a bounded batch of queued emails via Resend; retries transient failures with backoff |
+| Jobs | `POST /api/jobs/reminders` | Create deduplicated three-day and one-day task, group, preference and retention reminders |
 | Portals | `GET /api/sessions` | List portals available to the current role; Super Admin supplies `departmentId` |
 | Portals | `POST /api/sessions` | Chairman creates a portal in Setup with validated rules and rubric total |
 | Portals | `GET, PUT /api/sessions/:id` | Read or update rules; post-Setup changes are audited and announced |
@@ -93,13 +95,16 @@ The schema provides department-scoped profile and role reads, append-only audit 
 | Evaluations | `POST /api/evaluations/publish` | Chairman publishes a group's marks when every rubric criterion and required evaluator/member mark exists; calculates averages and a total out of 100, then moves the group to Completed |
 | Retention | `POST /api/sessions/:id/export` | Export portal records |
 | Retention | `DELETE /api/sessions/:id/data` | Confirm portal data deletion |
-| Notifications | `GET /api/notifications` | List notifications |
+| Notifications | `GET /api/notifications` | List up to 100 of the recipient's newest notifications and return unread count; default page size 20 |
+| Notifications | `PATCH /api/notifications/:id` | Mark the recipient's notification as read |
 | Reports | `GET /api/reports/:type` | Export a report |
 | Audit | `GET /api/audit-logs` | Read audit entries |
 
 The assistant endpoint is excluded from the first release (SRS 4.11 and 11).
 
 All uploads use private `thesis-private` storage. The upload route validates purpose, declared MIME type and size; completion checks stored bytes before marking a file `pending_scan`. Scanner state is persisted in `upload_files`. The download route refuses every state except `clean`; scanner configuration failures remain blocked. See [supabase/README.md](../supabase/README.md) for ClamAV and Supabase Cron setup.
+
+Notifications are recipient-scoped under RLS and streamed from Supabase Realtime. The inbox refreshes the unread count and latest notices after each insert; `PATCH /api/notifications/:id` can only mark the authenticated recipient's row read. `notify()` queues every SRS 4.9 event for email. Resend templates include only event copy and the app link, so marks and CGPA are never sent. Delivery uses a database claim function, an eight-attempt limit, exponential backoff, and a stable Resend idempotency key. Three-day and one-day reminders cover task, group formation and preference deadlines; Chairmen receive the same two reminders before portal retention dates (D17). Reminder rows carry a unique dedupe key so scheduled retries do not create duplicates. Configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `NEXT_PUBLIC_APP_URL` and `CRON_SECRET`, then schedule frequent routes with Supabase Cron as described in `supabase/README.md`.
 
 Auth routes use the shared database-backed rate limiter keyed with `RATE_LIMIT_HMAC_SECRET`. The Next.js 16 `src/proxy.ts` refreshes Supabase sessions and preserves response cookies. Role-specific layouts recheck the current user and active profile on the server. Database RLS helpers also reject deactivated accounts.
 
