@@ -27,28 +27,30 @@ export function UserManagement({ superAdmin }: { superAdmin: boolean }) {
 
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     setBusy(true);
     setMessage("");
-    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const values = Object.fromEntries(new FormData(form));
     const body: Record<string, unknown> = { email: values.email, fullName: values.fullName, role: values.role };
     if (values.departmentId) body.departmentId = values.departmentId;
     const response = await fetch("/api/users/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const result = await response.json();
     setBusy(false);
     if (!response.ok) return setMessage(result.error?.message ?? "Invitation failed.");
-    event.currentTarget.reset();
+    form.reset();
     setMessage(`Invitation sent to ${result.email}.`);
     await load();
   }
 
   async function createDepartment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
     const response = await fetch("/api/departments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: values.name, code: String(values.code).toUpperCase(), timezone: values.timezone }) });
     const body = await response.json();
     if (!response.ok) return setMessage(body.error?.message ?? "Could not create the department.");
     setMessage(`${body.name} department created.`);
-    event.currentTarget.reset();
+    form.reset();
     await load();
   }
 
