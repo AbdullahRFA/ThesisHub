@@ -18,13 +18,13 @@ export async function signedProfilePhotoUrl(ownerId: string, path: string): Prom
   return data.signedUrl;
 }
 
-export async function issueUpload(ownerId: string, departmentId: string | null, purpose: FilePurpose, originalName: string, contentType: string, sizeBytes: number) {
+export async function issueUpload(ownerId: string, departmentId: string | null, purpose: FilePurpose, originalName: string, contentType: string, sizeBytes: number, sessionId: string | null = null) {
   const safeName = validateFileMetadata(purpose, originalName, contentType, sizeBytes);
   const admin = getSupabaseAdminClient();
   const id = randomUUID();
   const objectPath = `${ownerId}/${id}`;
   const { error: insertError } = await admin.from("upload_files").insert({
-    id, owner_id: ownerId, department_id: departmentId, purpose, object_path: objectPath,
+    id, owner_id: ownerId, department_id: departmentId, session_id: sessionId, purpose, object_path: objectPath,
     original_name: safeName, content_type: contentType, size_bytes: sizeBytes, scan_status: "pending_upload",
   });
   if (insertError) throw insertError;
