@@ -12,6 +12,7 @@ describe("security proxy", () => {
 
     expect(firstPolicy).toContain("default-src 'self'");
     expect(firstPolicy).toContain("script-src 'self' 'nonce-");
+    expect(firstPolicy).toMatch(/style-src 'self'; style-src-elem 'self' 'nonce-[^;]+'; style-src-attr 'unsafe-inline'/);
     expect(firstPolicy).toContain("object-src 'none'");
     expect(firstPolicy).not.toBe(secondPolicy);
     expect(first.headers.get("x-content-type-options")).toBe("nosniff");
