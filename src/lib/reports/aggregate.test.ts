@@ -51,4 +51,20 @@ describe("report route authorization", () => {
     const { loadDepartmentReport } = await import("@/lib/reports/data");
     expect(loadDepartmentReport).not.toHaveBeenCalled();
   });
+
+  it("does not export a portal outside the Chairman department", async () => {
+    const { requireRole } = await import("@/lib/api/auth");
+    vi.mocked(requireRole).mockResolvedValueOnce({ roles: [{ role: "chairman", departmentId: "dept-1" }], user: { id: "chair-1" } } as never);
+    const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+    const eq = vi.fn().mockReturnThis();
+    const select = vi.fn().mockReturnValue({ eq, maybeSingle });
+    const from = vi.fn().mockReturnValue({ select });
+    const { getSupabaseAdminClient } = await import("@/lib/supabase/admin");
+    vi.mocked(getSupabaseAdminClient).mockReturnValue({ from } as never);
+    const { GET } = await import("@/app/api/reports/[type]/route");
+    const response = await GET(new Request("https://example.test/api/reports/marks?sessionId=foreign-portal"), { params: Promise.resolve({ type: "marks" }) });
+    expect(response.status).toBe(404);
+    const { loadDepartmentReport } = await import("@/lib/reports/data");
+    expect(loadDepartmentReport).not.toHaveBeenCalled();
+  });
 });
