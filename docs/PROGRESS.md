@@ -1,5 +1,14 @@
 # Project progress
 
+## Fix: Join-code service permissions
+
+**Status:** migration and privilege checks committed; database verification and application are deferred.
+
+- The server log showed repeated `POST /api/sessions/:id/join-codes` responses with status 500. The route reads, inserts and returns a join code; revocation reads and updates it. `session_join_codes` had no `service_role` grants for these operations.
+- Added migration `202612140034_join_code_service_access.sql` and pgTAP checks in `supabase/tests/024_join_code_service_access.test.sql` for SELECT, INSERT and UPDATE. Server-side role and department checks remain in place.
+- Docker is unavailable, so database reset and pgTAP are deferred. No hosted database was changed; apply the migration only after local database verification passes.
+- No API contract, product decision, or environment variable changed; `docs/API.md`, `docs/DECISIONS.md`, and `.env.example` need no edits.
+
 ## Fix: Portal service write privileges
 
 **Status:** migration and privilege checks committed; database verification and application are deferred.
