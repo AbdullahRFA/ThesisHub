@@ -1,5 +1,14 @@
 # Project progress
 
+## Fix: Portal service write privileges
+
+**Status:** migration and privilege checks committed; database verification and application are deferred.
+
+- The terminal showed `POST /api/sessions` returning 500. The API error formatter intentionally hides raw database errors; migration review identified the cause: the server-authorized portal create/edit routes use `service_role`, but `academic_sessions` had no `INSERT` or `UPDATE` grant. The prior dashboard fix granted only `SELECT`.
+- Added migration `202612140033_portal_service_writes.sql` and pgTAP checks in `supabase/tests/023_portal_service_writes.test.sql` for both permissions. Server-side authorization remains in place.
+- Docker is unavailable, so database reset and pgTAP are deferred. Per the release workflow, no hosted database was changed; apply the migration only after local database verification passes.
+- No API contract, product decision, or environment variable changed; `docs/API.md`, `docs/DECISIONS.md`, and `.env.example` need no edits.
+
 ## Fix: Portal creation error reporting
 
 **Status:** API error mapping corrected; database verification was not run.
