@@ -9,6 +9,7 @@ import { ChairmanGroups } from "@/components/groups/chairman-groups";
 import { AllocationWorkspace } from "@/components/allocation/allocation-workspace";
 import { EvaluatorAppointments } from "@/components/evaluations/evaluator-appointments";
 import { EvaluationPublication } from "@/components/evaluations/evaluation-publication";
+import { RetentionExport } from "@/components/retention/retention-export";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requireUser(); const { id } = await params; const admin = getSupabaseAdminClient();
   const { data } = await admin.from("academic_sessions").select("id,name,batch,department_id,status,group_size_limit,minimum_preferences,default_capacity,rubric,evaluator_modes,retention_date").eq("id", id).maybeSingle();
