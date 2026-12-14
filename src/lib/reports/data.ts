@@ -23,8 +23,6 @@ export async function loadDepartmentReport(departmentId: string, sessionId?: str
     groupIds.length ? admin.from("evaluation_results").select("group_id,student_user_id,total,status,profiles!inner(full_name)").in("group_id", groupIds).in("status", ["published", "amended"]) : Promise.resolve({ data: [], error: null }),
   ]);
   if (tasksError || resultsError) throw tasksError || resultsError;
-  const groupMap = new Map((groups ?? []).map((group) => [group.id, group]));
-  const sessionMap = new Map(sessions.map((session) => [session.id, session]));
   const allocationMap = new Map((publishedAllocations ?? []).map((allocation) => [allocation.group_id, allocation]));
   const tasksByGroup = new Map<string, Array<{ weight: number | string; status: string }>>(groupIds.map((id) => [id, []]));
   for (const task of tasks ?? []) tasksByGroup.get(task.group_id)?.push(task);

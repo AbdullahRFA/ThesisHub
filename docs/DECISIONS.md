@@ -102,3 +102,8 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - Task attachments use the existing `task_attachment` upload purpose and private ClamAV scan pipeline. Downloads remain unavailable until scan status is clean and the requester is a group member or assigned supervisor.
 - Teacher task forms display task deadlines in the department's time zone and convert entered deadlines to UTC before submission.
 - No new environment variables were added, so `.env.example` is unchanged.
+
+## Feature 14 implementation notes
+
+- No new decisions were needed. Dashboard counts and report rows use published allocations, portal capacity, approved-task progress and published evaluation results. Chairman report endpoints accept only `allocation`, `workload` or `marks`; an optional portal ID must belong to the Chairman's department. CSV formula protection and PDF pagination are implemented in shared report utilities.
+- No new environment variables were added; `.env.example` is unchanged.
