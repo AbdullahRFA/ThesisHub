@@ -13,6 +13,7 @@ export default async function Page() {
     admin.from("evaluator_assignments").select("group_id,session_id").eq("evaluator_user_id", actor.user.id),
   ]);
   const groupIds = [...new Set([...(allocations ?? []).map((item) => item.group_id), ...(evaluatorRows ?? []).map((item) => item.group_id)])];
+  const supervisorGroupIds = [...new Set((allocations ?? []).map((item) => item.group_id))];
   const sessionIds = [...new Set([...(allocations ?? []).map((item) => item.session_id), ...(evaluatorRows ?? []).map((item) => item.session_id)])];
   const [{ data: groups, error: groupsError }, { data: capacities, error: capacitiesError }] = await Promise.all([
     groupIds.length ? admin.from("groups").select("id,name,session_id,state").in("id", groupIds) : Promise.resolve({ data: [], error: null }),
@@ -22,7 +23,7 @@ export default async function Page() {
     sessionIds.length ? admin.from("academic_sessions").select("id,name,batch,departments!inner(timezone)").in("id", sessionIds) : Promise.resolve({ data: [], error: null }),
     groupIds.length ? admin.from("tasks").select("id,group_id,weight,status").in("group_id", groupIds) : Promise.resolve({ data: [], error: null }),
   ]);
-  const { data: taskIds, error: taskIdError } = groupIds.length ? await admin.from("tasks").select("id").in("group_id", groupIds) : { data: [], error: null };
+  const { data: taskIds, error: taskIdError } = supervisorGroupIds.length ? await admin.from("tasks").select("id").in("group_id", supervisorGroupIds) : { data: [], error: null };
   const { data: pendingSubmissions, error: submissionsError } = taskIds?.length ? await admin.from("submissions").select("id,task_id,version,submitted_at").in("task_id", taskIds.map((task) => task.id)).eq("status", "submitted") : { data: [], error: null };
   const error = allocationError || evaluatorError || groupsError || capacitiesError || sessionsError || tasksError || taskIdError || submissionsError;
   const groupById = new Map((groups ?? []).map((group) => [group.id, group]));
