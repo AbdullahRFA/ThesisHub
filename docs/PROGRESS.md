@@ -1,5 +1,12 @@
 # Project progress
 
+## Fix: Portal creation error reporting
+
+**Status:** API error mapping corrected; database verification was not run.
+
+- Portal uniqueness is scoped to department and batch, not portal name. The create endpoint previously reported every database insert failure as a duplicate, obscuring unrelated settings or server errors.
+- Duplicate-key errors now explain the department/batch rule; database check-constraint failures return an invalid-settings response, and unrelated database errors use the standard internal-error response. No schema or product-policy change was made.
+
 ## Fix: Student dashboard service-role table privileges
 
 **Status:** fix implemented on `fix/dashboard-service-role-read-grants`; migration application is deferred.
