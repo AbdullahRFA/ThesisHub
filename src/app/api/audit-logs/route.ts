@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     if (!superAdmin && !departmentId) throw new ApiError(403, "forbidden", "Chairman department access is required.");
 
     let query = getSupabaseAdminClient().from("audit_logs")
-      .select("id,department_id,actor_id,action,record_type,record_id,old_value,new_value,reason,created_at,profiles!audit_logs_actor_id_fkey(full_name,email)", { count: "exact" })
+      .select("id,department_id,actor_id,action,record_type,record_id,old_value,new_value,reason,created_at,departments!audit_logs_department_id_fkey(timezone)", { count: "exact" })
       .order("created_at", { ascending: false }).range(pagination.from, pagination.to);
     if (departmentId) query = query.eq("department_id", departmentId);
     if (action) query = query.ilike("action", `%${action}%`);
@@ -32,6 +32,13 @@ export async function GET(request: Request) {
     if (to) query = query.lte("created_at", new Date(to).toISOString());
     const { data, count, error } = await query;
     if (error) throw error;
-    return Response.json(paginatedResponse(data ?? [], pagination, count ?? 0), { headers: { "Cache-Control": "private, no-store" } });
+    const actorIds = [...new Set((data ?? []).map((row) => row.actor_id).filter((id): id is string => Boolean(id)))];
+    const { data: profiles, error: profileError } = actorIds.length
+      ? await getSupabaseAdminClient().from("profiles").select("user_id,full_name,email").in("user_id", actorIds)
+      : { data: [], error: null };
+    if (profileError) throw profileError;
+    const profilesById = new Map((profiles ?? []).map((profile) => [profile.user_id, profile]));
+    const rows = (data ?? []).map((row) => ({ ...row, profiles: row.actor_id ? profilesById.get(row.actor_id) ?? null : null }));
+    return Response.json(paginatedResponse(rows, pagination, count ?? 0), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return apiErrorResponse(error); }
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-type AuditRow = { id: string; actor_id: string | null; action: string; record_type: string; record_id: string | null; old_value: unknown; new_value: unknown; reason: string | null; created_at: string; profiles: { full_name: string; email: string } | null };
+type AuditRow = { id: string; actor_id: string | null; action: string; record_type: string; record_id: string | null; old_value: unknown; new_value: unknown; reason: string | null; created_at: string; departments: { timezone: string } | null; profiles: { full_name: string; email: string } | null };
 type Result = { data: AuditRow[]; pagination: { page: number; pageCount: number; total: number; hasNextPage: boolean } };
 
 export function AuditLogViewer({ superAdmin }: { superAdmin: boolean }) {
@@ -24,7 +24,7 @@ export function AuditLogViewer({ superAdmin }: { superAdmin: boolean }) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load audit entries."); }
     finally { setLoading(false); }
   }, [filters, page]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
 
   return <section className="mt-5 space-y-4">
     <form className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(event) => { event.preventDefault(); void load(); }}>
@@ -39,7 +39,7 @@ export function AuditLogViewer({ superAdmin }: { superAdmin: boolean }) {
     {loading ? <p aria-live="polite">Loading audit entries…</p> : <>
       <p className="text-sm text-slate-600">{result?.pagination.total ?? 0} entries</p>
       <div className="overflow-x-auto rounded-xl border"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50"><tr>{["Time", "Actor", "Action", "Record", "Reason", "Changes"].map((heading) => <th key={heading} className="p-3">{heading}</th>)}</tr></thead><tbody>
-        {result?.data.map((row) => <tr key={row.id} className="border-t align-top"><td className="whitespace-nowrap p-3">{new Date(row.created_at).toLocaleString()}</td><td className="p-3">{row.profiles?.full_name ?? "System"}<br /><span className="text-slate-500">{row.profiles?.email ?? ""}</span></td><td className="p-3">{row.action}</td><td className="p-3">{row.record_type}<br /><span className="text-slate-500">{row.record_id}</span></td><td className="max-w-48 p-3">{row.reason ?? "—"}</td><td className="max-w-64 p-3"><details><summary className="cursor-pointer">View values</summary><pre className="mt-2 whitespace-pre-wrap break-words text-xs">{JSON.stringify({ old: row.old_value, new: row.new_value }, null, 2)}</pre></details></td></tr>)}
+        {result?.data.map((row) => <tr key={row.id} className="border-t align-top"><td className="whitespace-nowrap p-3">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: row.departments?.timezone ?? "UTC" }).format(new Date(row.created_at))}</td><td className="p-3">{row.profiles?.full_name ?? "System"}<br /><span className="text-slate-500">{row.profiles?.email ?? ""}</span></td><td className="p-3">{row.action}</td><td className="p-3">{row.record_type}<br /><span className="text-slate-500">{row.record_id}</span></td><td className="max-w-48 p-3">{row.reason ?? "—"}</td><td className="max-w-64 p-3"><details><summary className="cursor-pointer">View values</summary><pre className="mt-2 whitespace-pre-wrap break-words text-xs">{JSON.stringify({ old: row.old_value, new: row.new_value }, null, 2)}</pre></details></td></tr>)}
         {!result?.data.length && <tr><td colSpan={6} className="p-6 text-center text-slate-500">No audit entries match these filters.</td></tr>}
       </tbody></table></div>
       <nav aria-label="Audit pages" className="flex items-center justify-between"><button className="rounded-md border px-3 py-2 disabled:opacity-40" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button><span className="text-sm">Page {page} of {result?.pagination.pageCount ?? 0}</span><button className="rounded-md border px-3 py-2 disabled:opacity-40" disabled={!result?.pagination.hasNextPage} onClick={() => setPage((value) => value + 1)}>Next</button></nav>

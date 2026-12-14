@@ -12,4 +12,9 @@ describe("reminder idempotency", () => {
     expect(reminderDedupeKey("task", "task-1", "student-1", 3)).not.toBe(reminderDedupeKey("task", "task-1", "student-2", 3));
     expect(reminderDedupeKey("task", "task-1", "student-1", 3)).not.toBe(reminderDedupeKey("task", "task-1", "student-1", 1));
   });
+
+  it("keeps the 14-day portal retention warning idempotent", () => {
+    expect(reminderDedupeKey("retention", "portal-1", "chair-1", 14)).toBe(reminderDedupeKey("retention", "portal-1", "chair-1", 14));
+    expect(reminderDedupeKey("retention", "portal-1", "chair-1", 14)).not.toBe(reminderDedupeKey("retention", "portal-1", "chair-1", 3));
+  });
 });
