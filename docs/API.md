@@ -47,7 +47,7 @@ The schema provides department-scoped profile and role reads, append-only audit 
 | Files | `GET /api/files/:id/download` | Return a 60-second signed URL only for clean, authorized files |
 | Jobs | `POST /api/jobs/scan-files` | Secret-protected ClamAV scan/retry batch; requires `Authorization: Bearer $CRON_SECRET` |
 | Jobs | `POST /api/jobs/deliver-notifications` | Claim and send a bounded batch of queued emails via Resend; retries transient failures with backoff |
-| Jobs | `POST /api/jobs/reminders` | Create deduplicated three-day and one-day task, group, preference and retention reminders |
+| Jobs | `POST /api/jobs/reminders` | Create deduplicated three-day and one-day task, group and preference reminders, plus three-day, one-day and 14-day portal retention warnings |
 | Portals | `GET /api/sessions` | List portals available to the current role; Super Admin supplies `departmentId` |
 | Portals | `POST /api/sessions` | Chairman creates a portal in Setup with validated rules and rubric total |
 | Portals | `GET, PUT /api/sessions/:id` | Read or update rules; post-Setup changes are audited and announced |
@@ -93,14 +93,14 @@ The schema provides department-scoped profile and role reads, append-only audit 
 | Evaluations | `GET /api/evaluations?groupId=:id` | Chairman reads the group workflow, appointed evaluators read their own marks, and a Student reads only their own published final result |
 | Evaluations | `PUT /api/evaluations` | An appointed Teacher creates or updates a draft mark; a published mark requires a reason and is amended with audit, result recalculation, and student notification |
 | Evaluations | `POST /api/evaluations/publish` | Chairman publishes a group's marks when every rubric criterion and required evaluator/member mark exists; calculates averages and a total out of 100, then moves the group to Completed |
-| Retention | `POST /api/sessions/:id/export` | Export portal records |
-| Retention | `DELETE /api/sessions/:id/data` | Confirm portal data deletion |
+| Retention | `POST /api/sessions/:id/export` | Chairman downloads a JSON bundle containing allocation, workload and published marks CSVs; export is audited |
+| Retention | `DELETE /api/sessions/:id/data` | Chairman confirms with `{ "confirmation": "DELETE <portal name>" }`; deletes portal files in resumable batches then removes thesis records; repeat the same request to resume |
 | Notifications | `GET /api/notifications` | List up to 100 of the recipient's newest notifications and return unread count; default page size 20 |
 | Notifications | `PATCH /api/notifications/:id` | Mark the recipient's notification as read |
 | Reports | `GET /api/reports/allocation?format=csv\|pdf[&sessionId=:id]` | Chairman exports one row per portal group with state, supervisor and approved task progress; optional portal is department-scoped |
 | Reports | `GET /api/reports/workload?format=csv\|pdf[&sessionId=:id]` | Chairman exports per-portal Teacher allocation load, capacity and utilization |
 | Reports | `GET /api/reports/marks?format=csv\|pdf[&sessionId=:id]` | Chairman exports published Student totals only; draft evaluator marks are excluded |
-| Audit | `GET /api/audit-logs` | Read audit entries |
+| Audit | `GET /api/audit-logs?page=:n&pageSize=:n&action=:text&recordType=:text&actorId=:uuid&from=:iso&to=:iso[&departmentId=:uuid]` | Chairman reads own-department entries at `/chairman/audit`; Super Admin reads all or filters by department at `/admin/audit`; results are paginated and read-only |
 
 The assistant endpoint is excluded from the first release (SRS 4.11 and 11).
 
