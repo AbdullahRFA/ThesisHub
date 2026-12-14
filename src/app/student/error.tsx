@@ -1,0 +1,2 @@
+"use client";
+export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) { return <main className="mx-auto max-w-xl p-6"><section role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5"><h1 className="font-semibold text-red-900">Dashboard unavailable</h1><p className="mt-2 text-sm text-red-800">Refresh to try loading your thesis information again.</p><button className="mt-4 rounded-lg bg-red-900 px-4 py-2 text-sm font-semibold text-white" onClick={() => reset()}>Try again</button></section></main>; }
