@@ -113,9 +113,6 @@ begin
   delete from public.upload_files where session_id=p_session_id;
   delete from public.allocations where session_id=p_session_id;
   delete from public.allocation_runs where session_id=p_session_id;
-  delete from public.notifications n where n.data->>'sessionId'=p_session_id::text
-    or exists (select 1 from pg_catalog.unnest(v_group_ids) id where n.data->>'groupId'=id::text)
-    or exists (select 1 from pg_catalog.unnest(v_task_ids) id where n.data->>'taskId'=id::text);
   delete from public.evaluator_assignments where session_id=p_session_id;
   delete from public.evaluations where session_id=p_session_id;
   delete from public.evaluation_results where session_id=p_session_id;

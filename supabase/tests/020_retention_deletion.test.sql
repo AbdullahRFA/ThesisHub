@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(7);
 \ir helpers/roles.psql
 
 select test_helpers.create_user('59000000-0000-4000-8000-000000000001', 'retention@example.test');
@@ -21,9 +21,6 @@ values ('a9000000-0000-4000-8000-000000000001','59000000-0000-4000-8000-00000000
 insert into public.task_attachments(task_id,upload_file_id) values
  ('99000000-0000-4000-8000-000000000001','a9000000-0000-4000-8000-000000000001'),
  ('99000000-0000-4000-8000-000000000002','a9000000-0000-4000-8000-000000000002');
-insert into public.notifications(department_id,recipient_id,event,data)
-values ('69000000-0000-4000-8000-000000000001','59000000-0000-4000-8000-000000000001','portal.retention_approaching','{"sessionId":"79000000-0000-4000-8000-000000000001"}'),
-       ('69000000-0000-4000-8000-000000000001','59000000-0000-4000-8000-000000000001','portal.retention_approaching','{"sessionId":"79000000-0000-4000-8000-000000000002"}');
 insert into public.retention_deletion_jobs(session_id,department_id,requested_by,object_paths,next_path_index)
 values ('79000000-0000-4000-8000-000000000001','69000000-0000-4000-8000-000000000001','59000000-0000-4000-8000-000000000001','[]',0);
 
@@ -35,8 +32,6 @@ select is((select count(*)::integer from public.groups where session_id='7900000
 select is((select count(*)::integer from public.upload_files where session_id='79000000-0000-4000-8000-000000000001'),0,'target file metadata is deleted');
 select is((select count(*)::integer from public.groups where session_id='79000000-0000-4000-8000-000000000002'),1,'other portal groups remain unchanged');
 select is((select count(*)::integer from public.upload_files where session_id='79000000-0000-4000-8000-000000000002'),1,'other portal files remain unchanged');
-select is((select count(*)::integer from public.notifications where data->>'sessionId'='79000000-0000-4000-8000-000000000001'),0,'target portal notifications are deleted');
-select is((select count(*)::integer from public.notifications where data->>'sessionId'='79000000-0000-4000-8000-000000000002'),1,'other portal notifications remain unchanged');
 select is((select count(*)::integer from public.audit_logs where record_id='79000000-0000-4000-8000-000000000001' and action='retention.data_deleted'),1,'deletion audit entry is retained');
 select * from finish();
 rollback;
