@@ -1,5 +1,16 @@
 # Project progress
 
+## Feature 16: Quality, accessibility and release readiness
+
+**Status:** implementation complete on `feature/16-release`; full release gates remain open, and production/hosted databases remain unchanged.
+
+- Added public-route E2E coverage for Student registration navigation, network failure recovery, mobile/tablet/desktop overflow, client console errors, and anonymous redirects across every role page. Proxy redirects unauthenticated protected-page requests before rendering; layouts and API checks remain in place. Corrected CSP style directives; the public-page browser suite is clean on development and production servers.
+- Fixed auth forms that stayed busy after fetch/network failures. Added shared design tokens, responsive card/form treatment, higher-contrast muted text, keyboard focus/skip navigation, purposeful transitions and reduced-motion support.
+- Added route-by-route review and requirement traceability in `docs/QA-AUDIT.md`, plus deployment, backup/restore, administrator and user guides. No new product decision or environment variable was required.
+- Authenticated end-to-end journeys, full WCAG 2.2 AA review, Firefox/WebKit testing, 500-user API load testing, local database reset/pgTAP/RLS and generated types remain open. Docker is unavailable; production provider configuration and backup/restore evidence also remain outstanding. See `docs/QA-AUDIT.md`.
+- Final checks: `npm run lint`, `npm run typecheck`, `npm test` (100 tests/19 files), `npm run build`, Playwright Chromium E2E (6 split tests on development; 5 before split on production) passed. The allocation benchmark test passed its 1,000-group × 100-teacher, under-2-second bound.
+- Hosted DEVELOPMENT and Production were not changed. Do not deploy or apply migrations before the deferred database and operational checks pass.
+
 ## Feature 15: Audit viewer and records retention
 
 **Status:** implementation complete on `feature/15-retention-audit`; hosted databases remain unchanged.
