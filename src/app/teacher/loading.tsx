@@ -1,0 +1,1 @@
+export default function Loading() { return <main className="mx-auto max-w-5xl p-6 sm:p-10" aria-busy="true"><div className="h-28 animate-pulse rounded-2xl bg-slate-200"/><div className="mt-6 h-64 animate-pulse rounded-2xl bg-slate-200"/><p className="sr-only">Loading teacher dashboard</p></main>; }
