@@ -19,6 +19,8 @@ Route handlers should use the shared modules below rather than implementing a se
 - `enforceRateLimit(request, { scope, maxRequests, windowSeconds, userId })` uses HMAC digests of the client IP and, when available, user ID. It requires `RATE_LIMIT_HMAC_SECRET` and writes through a server-only Supabase secret-key client.
 - `audit(entry)` and `notify(input)` write through the server-only client. The SRS 4.9 events are inserted in-app immediately; those same events are queued for email. Repeating a reminder with the same dedupe key returns the existing notification.
 
+The Next.js `src/proxy.ts` performs an early redirect to `/auth/login` for anonymous requests to `/student`, `/teacher`, `/chairman` and `/admin` pages. Page layouts still enforce roles, and every API route still performs its own server-side role and department checks; the proxy is not an authorization substitute.
+
 The schema provides department-scoped profile and role reads, append-only audit entries, recipient-only notification reads, and private rate-limit counters. Student official records are readable only by the student, Chairman or Super Admin; authenticated clients have no write privilege on them. The `GET /api/audit-logs` route must use the server role guard and remains constrained by database RLS for authenticated queries. The secret key bypasses RLS and must only be used after explicit server-side authorization.
 
 | Area | Method and path | Purpose |

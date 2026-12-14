@@ -22,22 +22,34 @@ export function AuthForm({ mode }: { mode: Mode }) {
     const values = Object.fromEntries(new FormData(event.currentTarget));
     const endpoint = isRegister ? "/api/auth/signup" : isForgot ? "/api/auth/password-reset" : isReset ? "/api/auth/password-reset" : "/api/auth/login";
     const method = isReset ? "PATCH" : "POST";
-    const response = await fetch(endpoint, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) });
-    const body = await response.json();
-    setBusy(false);
-    if (!response.ok) return setMessage(body.error?.message ?? "Unable to continue.");
-    if (isRegister) return router.push("/auth/check-email");
-    if (isForgot) return setMessage(body.message);
-    if (isReset) return router.push("/auth/login?password=updated");
-    router.push(body.redirectTo);
+    try {
+      const response = await fetch(endpoint, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) });
+      const body = await response.json();
+      if (!response.ok) return setMessage(body.error?.message ?? "Unable to continue.");
+      if (isRegister) return router.push("/auth/check-email");
+      if (isForgot) return setMessage(body.message);
+      if (isReset) return router.push("/auth/login?password=updated");
+      router.push(body.redirectTo);
+    } catch {
+      setMessage("We could not reach ThesisHub. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function google() {
     setBusy(true);
-    const response = await fetch("/api/auth/google", { method: "POST" });
-    const body = await response.json();
-    if (response.ok) window.location.assign(body.redirectTo);
-    else { setBusy(false); setMessage(body.error?.message ?? "Google sign-in is unavailable."); }
+    setMessage("");
+    try {
+      const response = await fetch("/api/auth/google", { method: "POST" });
+      const body = await response.json();
+      if (response.ok) window.location.assign(body.redirectTo);
+      else setMessage(body.error?.message ?? "Google sign-in is unavailable.");
+    } catch {
+      setMessage("We could not reach ThesisHub. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">

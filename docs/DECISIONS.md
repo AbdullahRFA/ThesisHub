@@ -115,3 +115,8 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 - There is no automatic deletion job. The existing secret-protected Supabase Cron reminder route sends a deduplicated 14-day warning; three-day and one-day warnings remain enabled (D11/D17).
 - Portal retention date controls use the department time zone and convert to UTC for storage (D15). The Chairman can download allocation, workload and published marks CSVs in a JSON export before deletion.
 - Audit record identifiers are text to support both UUID records and compound identifiers. Audit rows remain append-only and are never included in retention deletion.
+
+## Feature 16 implementation notes
+
+- No new product decisions or endpoints were added. Anonymous users are redirected before protected page rendering; server page and API authorization remains authoritative.
+- The shared UI theme is light-only because no dark-mode behavior was previously defined. Reduced-motion preferences are respected.

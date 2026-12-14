@@ -15,7 +15,9 @@ function contentSecurityPolicy(nonce: string): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'nonce-${nonce}' 'unsafe-inline'`,
+    "style-src 'self'",
+    isDev ? "style-src-elem 'self' 'unsafe-inline'" : `style-src-elem 'self' 'nonce-${nonce}'`,
+    "style-src-attr 'unsafe-inline'",
     ["img-src 'self' data: blob:", supabaseOrigin].filter(Boolean).join(" "),
     "font-src 'self' data:",
     ["connect-src 'self'", supabaseOrigin, websocketOrigin].filter(Boolean).join(" "),
@@ -36,6 +38,7 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set("Content-Security-Policy", policy);
 
   let response = NextResponse.next({ request: { headers: requestHeaders } });
+  let authenticated = false;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (supabaseUrl && publishableKey) {
@@ -50,8 +53,15 @@ export async function proxy(request: NextRequest) {
         },
       },
     });
-    await supabase.auth.getUser();
+    try {
+      const { data } = await supabase.auth.getUser();
+      authenticated = Boolean(data.user);
+    } catch {
+      authenticated = false;
+    }
   }
+  const protectedPath = /^\/(student|teacher|chairman|admin)(\/|$)/.test(request.nextUrl.pathname);
+  if (protectedPath && !authenticated) response = NextResponse.redirect(new URL("/auth/login", request.url));
   response.headers.set("Content-Security-Policy", policy);
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
