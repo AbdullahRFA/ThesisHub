@@ -1,5 +1,17 @@
 # Project progress
 
+## Feature 14: Dashboards and reports
+
+**Status:** implementation complete on `feature/14-dashboards`. No schema or environment changes were needed; hosted databases remain unchanged.
+
+- Student dashboard shows each group state, published supervisor, approved-task progress, portal deadlines in department time and the Student's published marks. Teacher dashboard shows assigned/evaluator groups, pending submitted work, average approved progress and per-portal capacity use. Chairman dashboard shows department and portal group totals, average progress and teacher load/capacity.
+- Added Chairman-only allocation, workload and published marks downloads in CSV and paginated PDF. Optional portal scope is checked against the Chairman's department. Dashboard and report totals share the same aggregation and approved-task progress calculation. CSV cells are quoted and formula-leading input is neutralized.
+- Added dashboard loading, empty and error states with responsive metric cards and group details.
+- Added tests for role and department scope, matching dashboard/export counts, CSV formula injection and multi-page PDF row completeness.
+- Commits: `d373ef5` Student dashboard; `81523e4` Teacher dashboard; `33cfa89` Chairman statistics/workload; `c86a463` CSV exports; `69ce235` PDF exports; `868c6e9` report tests; `8b61a7f` PDF text wrapping; `79cbf8f` assigned-group review scope.
+- `.env.example` is unchanged because no new configuration is required. No new decisions were needed.
+- Verification: `npm run lint`, `npm run typecheck`, `npm test` (99 tests across 19 files), Playwright E2E (2 Chromium tests) and `npm run build` passed. Docker-compatible database reset, pgTAP/RLS execution and generated database types remain deferred because the local Supabase runtime is unavailable; hosted databases remain unchanged. Do not apply migrations to hosted DEVELOPMENT for this feature.
+
 ## Feature 13: Notification delivery
 
 **Status:** implementation complete on `feature/13-notifications`. Database verification is deferred because the local Supabase runtime is unavailable. Hosted databases remain unchanged.
