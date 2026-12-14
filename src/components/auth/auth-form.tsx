@@ -43,8 +43,22 @@ export function AuthForm({ mode }: { mode: Mode }) {
     try {
       const response = await fetch("/api/auth/google", { method: "POST" });
       const body = await response.json();
-      if (response.ok) window.location.assign(body.redirectTo);
-      else setMessage(body.error?.message ?? "Google sign-in is unavailable.");
+      if (!response.ok) {
+        setMessage(body.error?.message ?? "Google sign-in is unavailable.");
+        return;
+      }
+      let redirectUrl: URL;
+      try {
+        redirectUrl = new URL(body.redirectTo);
+      } catch {
+        setMessage("Google sign-in could not start. Please try again.");
+        return;
+      }
+      if (redirectUrl.protocol !== "https:" && redirectUrl.protocol !== "http:") {
+        setMessage("Google sign-in could not start. Please try again.");
+        return;
+      }
+      window.location.assign(redirectUrl.href);
     } catch {
       setMessage("We could not reach ThesisHub. Check your connection and try again.");
     } finally {
