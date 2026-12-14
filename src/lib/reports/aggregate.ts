@@ -52,7 +52,23 @@ export function reportRows(report: DashboardReport, type: "allocation" | "worklo
 }
 
 export function buildSimplePdf(title: string, headers: string[], rows: unknown[][]): Uint8Array {
-  const lines = [title, headers.join(" | "), ...rows.map((row) => row.map((item) => String(item ?? "")).join(" | "))];
+  const wrap = (value: string) => {
+    const result: string[] = [];
+    let remaining = value;
+    while (remaining.length > 100) {
+      const splitAt = remaining.lastIndexOf(" ", 100);
+      const boundary = splitAt > 0 ? splitAt : 100;
+      result.push(remaining.slice(0, boundary));
+      remaining = remaining.slice(boundary).trimStart();
+    }
+    result.push(remaining);
+    return result;
+  };
+  const lines = [
+    ...wrap(title),
+    ...wrap(headers.join(" | ")),
+    ...rows.flatMap((row) => wrap(row.map((item) => String(item ?? "")).join(" | "))),
+  ];
   const escape = (value: string) => value.replaceAll("\\", "\\\\").replaceAll("(", "\\(").replaceAll(")", "\\)").replace(/[^\x20-\x7E]/g, "?");
   const pages = Array.from({ length: Math.max(1, Math.ceil(lines.length / 54)) }, (_, index) => lines.slice(index * 54, (index + 1) * 54));
   const objects = ["", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];

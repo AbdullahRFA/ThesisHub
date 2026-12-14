@@ -28,11 +28,14 @@ describe("report aggregation and exports", () => {
 
   it("exports every row across multiple PDF pages", () => {
     const rows = Array.from({ length: 60 }, (_, index) => [`Group ${index + 1}`]);
+    rows[0].push("A".repeat(150));
     const bytes = buildSimplePdf("Allocation", ["Group"], rows);
     const pdf = new TextDecoder().decode(bytes);
     expect(pdf.startsWith("%PDF-1.4")).toBe(true);
     expect(pdf).toContain("/Count 2");
     expect(pdf).toContain("Group 60");
+    expect(pdf).toContain(`(${"A".repeat(100)}) Tj`);
+    expect(pdf).toContain(`(${"A".repeat(50)}) Tj`);
   });
 });
 
