@@ -64,6 +64,23 @@ export async function POST(request: Request) {
         }
       }
     }
+    const retentionDays = 14 as const;
+    const retentionWindow = reminderWindow(retentionDays);
+    const { data: retentionSessions, error: retentionError } = await admin.from("academic_sessions")
+      .select("id,department_id,retention_date").neq("status", "data_deleted")
+      .gte("retention_date", retentionWindow.from).lt("retention_date", retentionWindow.to);
+    if (retentionError) throw retentionError;
+    for (const session of retentionSessions ?? []) {
+      const { data: chairmen, error } = await admin.from("user_roles").select("user_id")
+        .eq("department_id", session.department_id).eq("role", "chairman");
+      if (error) throw error;
+      for (const chairman of chairmen ?? []) {
+        await notify({ departmentId: session.department_id, recipientId: chairman.user_id,
+          event: "portal.retention_approaching", data: { sessionId: session.id, retentionDate: session.retention_date, days: retentionDays },
+          dedupeKey: reminderDedupeKey("retention", session.id, chairman.user_id, retentionDays) });
+        created += 1;
+      }
+    }
     return NextResponse.json({ created }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: { code: "internal_error", message: "The reminder job failed." } }, { status: 500 });
