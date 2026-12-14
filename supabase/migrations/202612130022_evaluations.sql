@@ -47,7 +47,7 @@ grant select, insert, update, delete on public.evaluator_assignments, public.eva
 create policy evaluator_assignments_authorized_read on public.evaluator_assignments for select to authenticated using (
   exists (
     select 1 from public.academic_sessions s
-    where s.id = session_id
+    where s.id = evaluator_assignments.session_id
       and (
         private.has_department_role(s.department_id, array['chairman','super_admin']::public.app_role[])
         or evaluator_user_id = (select auth.uid())
@@ -62,7 +62,7 @@ create policy evaluator_assignments_authorized_read on public.evaluator_assignme
 create policy evaluations_authorized_read on public.evaluations for select to authenticated using (
   exists (
     select 1 from public.academic_sessions s
-    where s.id = session_id
+    where s.id = evaluations.session_id
       and (
         private.has_department_role(s.department_id, array['chairman','super_admin']::public.app_role[])
         or exists (
@@ -70,9 +70,9 @@ create policy evaluations_authorized_read on public.evaluations for select to au
           where ea.id = evaluations.assignment_id and ea.evaluator_user_id = (select auth.uid())
         )
         or (
-          status in ('published','amended')
+          evaluations.status in ('published','amended')
           and exists (select 1 from public.group_members gm where gm.group_id = evaluations.group_id and gm.student_user_id = (select auth.uid()))
-          and (student_user_id is null or student_user_id = (select auth.uid()))
+          and (evaluations.student_user_id is null or evaluations.student_user_id = (select auth.uid()))
         )
       )
   )
