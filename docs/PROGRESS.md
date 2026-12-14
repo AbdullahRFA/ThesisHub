@@ -1,5 +1,14 @@
 # Project progress
 
+## Fix: Student portal join privileges
+
+**Status:** migration and privilege checks committed; database verification and application are deferred.
+
+- The terminal showed `POST /api/sessions/join` returning 500 after join-code creation succeeded. The join handler reads the student's imported batch from `student_records` and upserts `session_members`; service-role access for these operations was missing.
+- Added migration `202612140035_student_join_service_access.sql` and pgTAP checks in `supabase/tests/025_student_join_service_access.test.sql`. Role checks, portal-state checks and batch matching remain in the server handler.
+- Docker is unavailable, so database reset and pgTAP are deferred. No hosted database was changed; apply the migration only after local database verification passes.
+- No API contract, product decision, or environment variable changed; `docs/API.md`, `docs/DECISIONS.md`, and `.env.example` need no edits.
+
 ## Fix: Join-code service permissions
 
 **Status:** migration and privilege checks committed; database verification and application are deferred.
