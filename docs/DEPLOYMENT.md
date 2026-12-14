@@ -16,3 +16,5 @@ Use separate Supabase projects and Vercel environments for local, Preview and Pr
 8. Tag `v1.0.0` only after smoke tests and the backup/restore exercise pass.
 
 Never use the seed command with a real user or production project until the intended email and project are verified. Never deploy with a missing ClamAV scanner; uploads must remain blocked until scanning works.
+
+For Google OAuth, configure the Google client ID/secret in Supabase and authorize Supabase's `/auth/v1/callback` in Google Cloud. The separate ThesisHub `/auth/callback` belongs in Supabase's redirect allow-list. See [Google OAuth setup](./GOOGLE-OAUTH-SETUP.md).
