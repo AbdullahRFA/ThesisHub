@@ -54,8 +54,19 @@ export function reportRows(report: DashboardReport, type: "allocation" | "worklo
 export function buildSimplePdf(title: string, headers: string[], rows: unknown[][]): Uint8Array {
   const lines = [title, headers.join(" | "), ...rows.map((row) => row.map((item) => String(item ?? "")).join(" | "))];
   const escape = (value: string) => value.replaceAll("\\", "\\\\").replaceAll("(", "\\(").replaceAll(")", "\\)").replace(/[^\x20-\x7E]/g, "?");
-  const content = ["BT", "/F1 9 Tf", "40 800 Td", ...lines.slice(0, 54).flatMap((line, index) => [index ? "0 -14 Td" : "", `(${escape(line.slice(0, 120))}) Tj`]), "ET"].filter(Boolean).join("\n");
-  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", `<< /Length ${new TextEncoder().encode(content).length} >>\nstream\n${content}\nendstream`];
+  const pages = Array.from({ length: Math.max(1, Math.ceil(lines.length / 54)) }, (_, index) => lines.slice(index * 54, (index + 1) * 54));
+  const objects = ["", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+  const pageIds: number[] = [];
+  pages.forEach((pageLines) => {
+    const pageId = objects.length + 1;
+    const contentId = pageId + 1;
+    pageIds.push(pageId);
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentId} 0 R >>`);
+    const content = ["BT", "/F1 9 Tf", "40 800 Td", ...pageLines.flatMap((line, index) => [index ? "0 -14 Td" : "", `(${escape(line.slice(0, 120))}) Tj`]), "ET"].filter(Boolean).join("\n");
+    objects.push(`<< /Length ${new TextEncoder().encode(content).length} >>\nstream\n${content}\nendstream`);
+  });
+  objects[0] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objects[1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
   objects.forEach((object, index) => { offsets.push(new TextEncoder().encode(pdf).length); pdf += `${index + 1} 0 obj\n${object}\nendobj\n`; });
