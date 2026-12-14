@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, apiErrorResponse } from "@/lib/api/errors";
 import { assertSameOrigin } from "@/lib/api/csrf";
 import { paginationMeta, parsePagination } from "@/lib/api/pagination";
@@ -6,6 +6,7 @@ import { parseJson } from "@/lib/api/validation";
 import { z } from "zod";
 
 describe("shared API utilities", () => {
+  afterEach(() => vi.unstubAllEnvs());
   it("uses one JSON error envelope", async () => {
     const response = apiErrorResponse(new ApiError(403, "forbidden", "Denied."));
     expect(response.status).toBe(403);
@@ -49,5 +50,16 @@ describe("shared API utilities", () => {
       method: "POST", headers: { origin: "https://app.test" },
     }))).not.toThrow();
     expect(() => assertSameOrigin(new Request("https://app.test/api", { method: "GET" }))).not.toThrow();
+  });
+
+  it("accepts localhost and 127.0.0.1 aliases only during local development", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://localhost:3000");
+    expect(() => assertSameOrigin(new Request("http://127.0.0.1:3000/api/auth/google", {
+      method: "POST", headers: { origin: "http://127.0.0.1:3000" },
+    }))).not.toThrow();
+    expect(() => assertSameOrigin(new Request("http://127.0.0.1:3001/api/auth/google", {
+      method: "POST", headers: { origin: "http://127.0.0.1:3001" },
+    }))).toThrow(ApiError);
   });
 });

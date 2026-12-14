@@ -12,7 +12,7 @@ All authenticated routes share the same responsive workspace shell, typography, 
 | `/auth/forgot-password` | Same form system and mobile width check. |
 | `/auth/reset-password` | Same form system; route requires a valid recovery session. |
 | `/auth/check-email` | Public confirmation state; checked for client exceptions. |
-| `/auth/callback` | Server callback route; requires provider configuration for a full OAuth journey. |
+| `/auth/callback` | Server callback exchanges the provider code. Google start/navigation are covered by mocked-provider E2E tests in `e2e/google-auth.spec.ts`; the configured local Supabase endpoint was also confirmed to return a redirect to `accounts.google.com`. |
 | `/student` | Shared workspace shell and responsive group/status cards, deadlines, supervisor, progress and published marks. |
 | `/student/join` | Shared shell and form-control/focus tokens. |
 | `/student/profile` | Shared shell and form-control/focus tokens. |

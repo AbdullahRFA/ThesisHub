@@ -21,6 +21,8 @@ Route handlers should use the shared modules below rather than implementing a se
 
 The Next.js `src/proxy.ts` performs an early redirect to `/auth/login` for anonymous requests to `/student`, `/teacher`, `/chairman` and `/admin` pages. Page layouts still enforce roles, and every API route still performs its own server-side role and department checks; the proxy is not an authorization substitute.
 
+In development only, the shared CSRF check treats `localhost`, `127.0.0.1` and `::1` as equivalent when both origins use HTTP and the same port. Deployed environments continue to require an exact configured application origin.
+
 The schema provides department-scoped profile and role reads, append-only audit entries, recipient-only notification reads, and private rate-limit counters. Student official records are readable only by the student, Chairman or Super Admin; authenticated clients have no write privilege on them. The `GET /api/audit-logs` route must use the server role guard and remains constrained by database RLS for authenticated queries. The secret key bypasses RLS and must only be used after explicit server-side authorization.
 
 | Area | Method and path | Purpose |
