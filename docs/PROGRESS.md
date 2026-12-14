@@ -1,5 +1,13 @@
 # Project progress
 
+## Fix: Student dashboard service-role table privileges
+
+**Status:** fix implemented on `fix/dashboard-service-role-read-grants`; migration application is deferred.
+
+- Live, read-only checks against the configured Supabase project showed `permission denied for table` on `academic_sessions`, `teacher_sessions`, `session_members`, `groups` and `group_members` when queried with the server's `sb_secret_` client. These missing SELECT grants caused the dashboard error after Google login.
+- Added migration `202612140032_dashboard_service_reads.sql` granting SELECT on those dashboard tables to `service_role`, plus pgTAP privilege checks in `supabase/tests/022_dashboard_service_reads.test.sql`. The application still performs role checks and scopes server queries; authenticated table grants and RLS policies are unchanged.
+- Docker is unavailable, so database reset and pgTAP could not run. Per the release workflow, the hosted DEVELOPMENT database remains unchanged until local database verification is complete. The migration must be applied before the dashboard recovers in that hosted project.
+
 ## Feature 16: Quality, accessibility and release readiness
 
 **Status:** implementation complete on `feature/16-release`; full release gates remain open, and production/hosted databases remain unchanged.
