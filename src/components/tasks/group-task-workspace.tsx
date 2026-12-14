@@ -47,7 +47,7 @@ export function GroupTaskWorkspace({ groupId, timezone }: { groupId: string; tim
 
   async function uploadAttachment(taskId: string) {
     if (!attachment) return;
-    const urlResponse = await fetch("/api/files/upload-url", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ purpose: "task_attachment", name: attachment.name, contentType: attachment.type, sizeBytes: attachment.size }) });
+    const urlResponse = await fetch("/api/files/upload-url", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ purpose: "task_attachment", name: attachment.name, contentType: attachment.type, sizeBytes: attachment.size, taskId }) });
     const urlResult = await urlResponse.json();
     if (!urlResponse.ok) throw new Error(urlResult.error?.message ?? "Unable to prepare attachment upload.");
     const supabase = getSupabaseBrowserClient();
