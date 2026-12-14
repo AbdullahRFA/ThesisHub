@@ -110,7 +110,7 @@ These decisions fill gaps in the SRS and apply from Feature 01. The SRS remains 
 
 ## Feature 15 implementation notes
 
-- Retention deletion leaves the `academic_sessions` row as a `data_deleted` tombstone, preserving the existing SRS session state. It removes portal thesis rows, upload metadata and private storage objects, while retaining user accounts and append-only audit entries (D14).
+- Retention deletion leaves the `academic_sessions` row as a `data_deleted` tombstone, preserving the existing SRS session state. It removes portal thesis rows, related notifications, upload metadata and private storage objects, while retaining user accounts and append-only audit entries (D14).
 - Deletion requires a Chairman to type `DELETE <portal name>`. A persistent private manifest and progress index support retries. A database write barrier locks the portal when the manifest is captured so new groups, tasks, evaluation records or uploads cannot appear after the file list is frozen.
 - There is no automatic deletion job. The existing secret-protected Supabase Cron reminder route sends a deduplicated 14-day warning; three-day and one-day warnings remain enabled (D11/D17).
 - Portal retention date controls use the department time zone and convert to UTC for storage (D15). The Chairman can download allocation, workload and published marks CSVs in a JSON export before deletion.
